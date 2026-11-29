@@ -1,0 +1,21 @@
+\section{Challenges and Limitations}
+\label{sec:desafios}
+
+The multidisciplinary nature of ThermoScan uncovered several challenges during the development, alongside operational limitations of the  design.
+
+\subsection{Challenges Encountered}
+\label{subsec:desafios_detalhe}
+
+\begin{itemize}
+    \item \textbf{Hydraulic Leaks:} During wet-testing of the prototype, water leaks occurred along the structural joints, posing a risk to the electronic enclosures. This issue was resolved by sealing the vulnerable joints with waterproof epoxy resin.
+    \item \textbf{Hotspot Simulation Under Bad Weather Conditions:} Conducting tests with natural sunlight to induce thermal anomalies was not possible due to the lack of sunny days in the city. This challenge was solved by using a halogen floodlight regulated by an electronic dimmer, providing radiative heating to simulate hotspots indoors.
+    \item \textbf{ESP32 Memory Exhaustion:} Receiving, buffering, and processing thermal frames alongside telemetry payloads exceeded the available internal memory of the ESP32, causing memory bottlenecks. The issue was resolved by integrating an external MicroSD card module to expand storage capacity and buffer scan data prior to cloud synchronization.
+\end{itemize}
+
+\subsection{System Limitations}
+\label{subsec:limitacoes_detalhe}
+
+\begin{itemize}
+    \item \textbf{Excessive Water Splashing During Cleaning:} When the pump is activated, the water jet generates considerable splashing beyond the targeted cleaning strip. This limitation was partially mitigated by regulating the water pressure and adjusting the nozzle flow, though some dispersion still occurs around the module frame.
+    \item \textbf{Inability to Resolve Hotspots:} While the system successfully detects thermal anomalies and removes superficial soiling, it cannot repair hotspots caused by internal cell defects or microcracks. In these scenarios, ThermoScan operates strictly as a monitoring and alert system, requiring manual intervention by a technician.
+\end{itemize}

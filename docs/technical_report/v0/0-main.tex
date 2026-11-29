@@ -1,0 +1,111 @@
+%===============================================================
+% Universidade Tecnológica Federal do Paraná
+% Departamento Acadêmico de Eletrônica
+% Departamento Acadêmico de Informática
+% Engenharia de Computação
+% Oficina de Integração 3 (ELEX22 / IF66J)
+% Relatório Técnico: ThermoScan
+% Autores: Adyan C. Feres, Alan Y. Tara, Bruno B. Camargo, Pedro H. de F. Neves, Vitor K. Z. Yamada
+% Data: November 2026
+%===============================================================
+
+\documentclass[a4paper,11pt]{article}
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Packages
+\usepackage{fancyhdr}
+\usepackage{fancybox}
+\pagestyle{fancy}
+\usepackage{easylist}
+\usepackage{paralist}
+\usepackage{pbox}
+\usepackage[hyphens]{url}
+\usepackage{multirow}
+\usepackage{array, hhline}
+\usepackage{fourier}
+\usepackage{ifsym}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{amsmath} 
+\setlength{\emergencystretch}{3em}
+
+% Hyperlinks configuration
+\usepackage[pdftex]{hyperref}
+\usepackage{color}
+\definecolor{corlinkprint}{rgb}{0, 0, 0}
+\hypersetup{
+  colorlinks,
+  citecolor   = corlinkprint,
+  filecolor   = corlinkprint,
+  linkcolor   = corlinkprint,
+  urlcolor    = corlinkprint}
+
+% Header and footer from page 2 onwards
+\fancyhead[L]{\small{Technical Report: ThermoScan}}
+\fancyhead[R]{\small\thepage} 
+\fancyfoot{}
+\renewcommand\headrulewidth{0.4pt}
+
+% Title
+\title{
+Technical Report\\
+\textbf{ThermoScan: Autonomous Photovoltaic Hotspot Detection and Localized Cleaning System}}
+
+% Authors
+\author{
+Adyan C. Feres \footnotesize{-- adryancastro@alunos.utfpr.edu.br}\\
+Alan Y. Tara \footnotesize{-- alantara@alunos.utfpr.edu.br}\\
+Bruno B. Camargo \footnotesize{-- brunoborgescamargo@alunos.utfpr.edu.br}\\
+Pedro H. de F. Neves \footnotesize{-- pneves.2022@alunos.utfpr.edu.br}\\
+Vitor K. Z. Yamada \footnotesize{-- vitoryamada@alunos.utfpr.edu.br}\\
+}
+
+% Date in English
+\date{November 2026}
+
+\begin{document}
+
+% Page 1 header
+\thisfancyput(35mm,-10mm){
+\begin{tabular}{c}
+Universidade Tecnológica Federal do Paraná -- \small{UTFPR}\\
+Departamento Acadêmico de Eletrônica -- \small{DAELN}\\
+Departamento Acadêmico de Informática -- \small{DAINF}\\
+Engenharia de Computação\\
+Oficina de Integração 3 (ELEX22 / IF66J) -- S71 -- 2026/2 \\
+\\
+\hline
+\end{tabular}}
+
+\maketitle
+
+% Abstract
+\begin{abstract}
+\noindent Photovoltaic solar panels are subject to operational degradation caused by localized thermal hotspots, resulting from shading, dust accumulation, or cell-level electrical faults. Hotspots severely diminish energy yield, accelerate module degradation, and pose serious fire hazards. Traditional inspection techniques rely on costly manual thermography that cannot remediate soiling. This report presents ThermoScan, an autonomous system designed for real-time monitoring, hotspot detection, and localized cleaning of photovoltaic modules. Built along a linear rail driven by a motor, the system translates a sliding carriage equipped with an thermal camera and a water nozzle connected to an water reservoir. An microcontroller captures thermal slices and flags thermal anomalies. Upon anomaly confirmation, the system activates the water system to clean the anomaly, while verifying water availability and respecting multi-panel string geometry. The device synchronizes telemetry over Wi-Fi with a cloud server, presenting thermal heatmaps and operational logs via a mobile application. Experimental validation demonstrated accurate hotspot detection, localized cleaning, and measurable electrical efficiency recovery.
+\end{abstract}
+
+% Document Sections
+\input{1-introducao}
+\input{2-requisitos}
+\input{3-visao_geral}
+\input{4-mecanica}
+\input{5-hardware}
+\input{6-software}
+\input{7-testes_resultados}
+\input{8-desafios_limitacoes}
+\input{9-orcamento}
+\input{10-cronograma}
+\input{11-conclusao}
+
+% References
+\bibliographystyle{unsrt}
+\bibliography{IF66J_v1}
+
+\end{document}

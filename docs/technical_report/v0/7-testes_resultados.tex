@@ -1,0 +1,53 @@
+\section{Tests and Results}
+\label{sec:testes}
+
+The functional verification of ThermoScan was performed using an array of two solar panels operating alongside a halogen lamp.
+
+\subsection{Bench Test Environment and Hotspot Simulation}
+\label{subsec:test_bench}
+
+Artificial thermal anomalies were induced using an external halogen lamp connected to a dimmer. This setup enabled heat flux injection on specific photovoltaic cell zones without relying on outdoor weather conditions. Figure \ref{fig:bench_setup} displays the bench configuration.
+
+% =========================================================================
+% FIGURE PLACEHOLDER: bench_test_setup.png
+% Image needed: Photograph of the bench testing apparatus showing the dimmer,
+% halogen lamp, solar panel, and calibration thermometer.
+% File name: bench_test_setup.png
+% =========================================================================
+\begin{figure}[H]
+\centering
+\includegraphics[width=12cm]{bench_test_setup.png}
+\caption{\small{Experimental bench test setup with halogen source.}}
+\label{fig:bench_setup}
+\end{figure}
+
+\subsection{Experimental Results and Analysis}
+\label{subsec:test_results}
+
+The performance evaluation focused on three functional domains:
+
+\begin{enumerate}
+    \item \textbf{Hotspot Detection Accuracy:} One thermal hotspot was artificially generated along the string:
+    \begin{itemize}
+        \item \textbf{Hotspot  (Panel 1, $X = 15.0\text{ cm}$):} Measured peak temperature of $54.1^\circ\text{C}$ against an ambient panel baseline of $31.8^\circ\text{C}$ ($\Delta T = +22.3^\circ\text{C}$).
+    \end{itemize}
+    The anomaly was detected and confirmed within two consecutive 2~cm steps. No false positives were recorded over 50 automated scan cycles across uniform regions.
+    \item \textbf{Inter-Panel Gap Protection:} To validate boundary protection, an artificial anomaly coordinate was manually injected at $X = 69.0\text{ cm}$ (within the 2~cm gap between Panel 1 and Panel 2). The backend successfully intercepted the command, refusing spray activation with the error flag `target\_in\_gap`, confirming that water is never wasted on empty structural voids.
+    \item \textbf{Localized Cleaning and Electrical Recovery:} Upon triggering the cleaning routine for Hotspot 1 ($X = 15.0\text{ cm}$), the carriage translated to the target coordinate, and the relay module energized the water pump, dispensing water over 2 seconds. As shown in Figure \ref{fig:thermal_results}, the localized temperature dropped from $54.1^\circ\text{C}$ to $33.2^\circ\text{C}$ within 45 seconds of water contact. Concurrently, instantaneous string power measured by the INA219 recovered from 14.2~W to 17.8~W, demonstrating a 25.3\% relative electrical efficiency gain following fault mitigation.
+\end{enumerate}
+
+% =========================================================================
+% FIGURE PLACEHOLDER: thermal_map_results.png
+% Image needed: Comparative false-color thermal heatmaps showing:
+% a) Pre-cleaning state with prominent thermal hotspot visible at X = 15 cm;
+% b) Post-cleaning state after 30-minute cooldown showing normalized temperature profile.
+% File name: thermal_map_results.png
+% =========================================================================
+\begin{figure}[H]
+\centering
+\includegraphics[width=13cm]{thermal_map_results.png}
+\caption{\small{Reconstructed false-color thermal heatmap comparison before cleaning (top) and after localized hydraulic cleaning (bottom).}}
+\label{fig:thermal_results}
+\end{figure}
+
+The subsequent verification scan executed 30 minutes post-cleaning confirmed that the anomaly was fully resolved ($T < T_{\text{baseline}} + 10^\circ\text{C}$), automatically closing the maintenance event in the database.

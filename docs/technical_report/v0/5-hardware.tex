@@ -1,0 +1,61 @@
+\section{Hardware System}
+\label{sec:hardware}
+
+\subsection{Design}
+\label{subsec:hw_design}
+
+The hardware must read the thermal and electrical sensors, drive the motor, the servo, and the pump, and keep the sensitive digital circuits isolated from the electrical noise of the motors and the pump. Figure~\ref{fig:schematic} shows the hardware schematic.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{images/hardware_schematic.png}
+\caption{\small{ThermoScan hardware architecture and wiring schematic.}}
+\label{fig:schematic}
+\end{figure}
+
+The main components and the reasons for choosing them are:
+
+\begin{compactitem}
+\item \textbf{Two 12 V 5 A power supplies:} the system uses two independent regulated switching power supplies. The primary supply powers the control electronics, the sensors and the stepper motor. The secondary supply is dedicated only to the water pump, so the pump inrush current cannot disturb the digital logic.
+\item \textbf{ESP32 microcontroller:} a dual-core 32-bit processor running at 240 MHz, with built-in 2.4 GHz Wi-Fi, hardware I2C and SPI interfaces, and non-volatile flash memory to store the calibration while offline \cite{EspressifESP32}.
+\item \textbf{MLX90640 thermal sensor:} a $32 \times 24$ pixel infrared array on the I2C bus. It measures temperatures from $-40$ to 300\,\textdegree{}C without contact, with $\pm 1.5$\,\textdegree{}C accuracy and a $55^\circ \times 35^\circ$ field of view, which is enough to separate the individual cells of the panel \cite{MLX90640}.
+\item \textbf{INA219 power monitor:} a bidirectional I2C voltage and current sensor. With its on-board 0.1~$\Omega$ shunt resistor, it measures up to 26 V and 3.2 A with 12-bit resolution, giving the instantaneous electrical power of the panel.
+\item \textbf{DRV8825 stepper driver:} a bipolar stepper driver with adjustable current limit, thermal shutdown, and microstepping down to 1/32 step \cite{DRV8825ds}.
+\item \textbf{5 V relay:} switches the secondary 12 V supply to the pump and provides galvanic isolation between the logic circuits and the inductive load of the pump motor.
+    \item \textbf{Capacitive level sensor:} detects water through the plastic wall of the reservoir, without contact with the liquid, and gives a binary digital output (water available or depleted).
+\item \textbf{LM2596 buck converter:} converts the primary 12 V bus to a stable 5 V rail for the logic, the sensors, and the servo \cite{INA219_Sensor}.
+\item \textbf{KW11 End switches:} normally closed microswitches at the ends of the rail work as homing references and hardware limits.
+\end{compactitem}
+\vspace{\baselineskip}
+
+\subsection{Implementation}
+\label{subsec:hw_impl}
+
+The hardware was integrated on a custom PCB designed in KiCad, with the following implementation details:
+
+\begin{compactitem}
+\item \textbf{Power rails:} the primary 12 V supply feeds the DRV8825 driver, the cooling fans, and the LM2596 converter. The LM2596 provides the 5 V rail for the ESP32, the sensors, and the MG90S servo. The secondary 12 V supply feeds only the water pump.
+\item \textbf{Pump switching:} the pump is switched by the relay module, driven by a transistor from an ESP32 GPIO. With separate supplies and relay contact isolation, the voltage drop at pump start-up and the back-EMF spikes of the pump motor never reach the microcontroller.
+\item \textbf{Stepper control:} the DRV8825 is configured for 1/16 microstepping, which gives a smooth linear movement without mechanical resonance.
+\item \textbf{Water level sensing:} the capacitive sensor is attached to the outer wall of the water reservoir. Because it works through the plastic wall, it avoids the corrosion and fouling of immersed probes.
+\item \textbf{Signal integrity:} a single star-ground layout was used on the PCB. The I2C bus to the MLX90640 and the INA219 uses shielded twisted-pair cable with 2.2~k$\Omega$ pull-up resistors.
+\item \textbf{Fail-safe limits:} KW11 microswitches are installed at both ends of the rail and wired as normally closed, so an accidental cable disconnection is read as a limit trigger and immediately stops the motor.
+\end{compactitem}
+
+
+
+Figure~\ref{fig:kicad} shows the hardware schematic, and Figure ~\ref{fig:pcb} shows the implemented PCB.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth, angle=180, origin=c]{images/kicad.png}
+\caption{\small{ThermoScan hardware architecture and wiring schematic.}}
+\label{fig:kicad}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{images/pcb.png}
+\caption{\small{ThermoScan PCB with electronic components.}}
+\label{fig:pcb}
+\end{figure}

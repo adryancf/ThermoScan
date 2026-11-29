@@ -1,0 +1,580 @@
+%===============================================================
+% Universidade Tecnológica Federal do Paraná
+% Departamento Acadêmico de Eletrônica
+% Departamento Acadêmico de Informática
+% Engenharia de Computação
+% Oficina de Integração 3 (IF66J)
+% Modelo e instruções para a elaboração dos
+% relatórios técnicos da disciplina IF66J
+% Autores: Gustavo B. Borba e Guilherme A. Schneider
+% Versão: 27.fev.2016
+%===============================================================
+
+% Preâmbulo
+
+% http://easylatek.blogs.sapo.pt/3034.html [---
+\documentclass[a4paper,11pt]{article}
+\usepackage[portuguese]{babel}
+% Para Windows
+\usepackage[latin1]{inputenc} %substituir 'latin1' por 'utf8' para editores ShareLaTex ou Overleaf
+\usepackage[T1]{fontenc}
+% Para Linux
+% \usepackage[utf8]{inputenc}
+% Para Mac
+% \usepackage[applemac]{inputenc}
+% ---]
+% Packages [---
+\usepackage{fancyhdr} %para copeçalho e rodapé
+\usepackage{fancybox} %para copeçalho e rodapé
+\pagestyle{fancy} %para copeçalho e rodapé
+\usepackage{easylist} %para aninhar enumerate
+\usepackage{paralist} %para compactenum
+\usepackage{pbox} %para parbox
+\usepackage[hyphens]{url}  %para url com line break
+\usepackage{multirow} %para multirow e multicolumn
+\usepackage{array, hhline} %mais opcoes para o ambiente tabular
+\usepackage{fourier} %symbols
+\usepackage{ifsym} %symbols
+\usepackage{graphicx} %para inserir jpg e png e pdf
+% ---]
+
+% Cria hyperlinks e estrutura de tópicos para navegar em um pdf reader [---
+% Não alterar
+\usepackage[pdftex]{hyperref}
+\usepackage{color}
+\definecolor{corlinkprint}{rgb}{0, 0, 0}
+\hypersetup{
+  colorlinks,
+  citecolor   = corlinkprint,
+  filecolor   = corlinkprint,
+  linkcolor   = corlinkprint,
+  urlcolor    = corlinkprint}
+% ---]
+
+% Cabeçalho e rodapé a partir da página 2 [---
+% Substituir 'Modelo' pelo nome do projeto (nome de uma palavra usado na disciplina)
+\fancyhead[L]{\small{Relatório Técnico: Modelo}}
+\fancyhead[R]{\small\thepage} 
+\fancyfoot{}
+\renewcommand\headrulewidth{0.4pt}
+% ---]
+
+% Título [---
+% Substituir 'Modelo...' pelo título do relatório
+\title{
+Relatório Técnico\\
+\textbf{Modelo e instruções para a elaboração dos relatórios técnicos da disciplina IF66J}}
+% ---]
+
+% Autores [---
+% Substituir pelos nomes e emails dos integrantes
+\author{
+Primeironome N. M. Ultimonome 1 \footnotesize{-- emailpessoal1@qqrlugar.com}\\
+Primeironome N. M. Ultimonome 2 \footnotesize{-- emailpessoal2@qqrlugar.com}\\
+Primeironome N. M. Ultimonome n \footnotesize{-- emailpessoaln@qqrlugar.com}\\
+}
+% ---]
+
+% Substituir pelo mes e ano da defesa [---
+\date{Março de 2016}
+% ---]
+
+\begin{document}
+
+% Cabeçalho da página 1 [---
+% Não alterar
+\thisfancyput(35mm,-10mm){
+\begin{tabular}{c}
+Universidade Tecnológica Federal do Paraná -- \small{UTFPR}\\
+Departamento Acadêmico de Eletrônica -- \small{DAELN}\\
+Departamento Acadêmico de Informática -- \small{DAINF}\\
+Engenharia de Computação\\
+Oficina de Integração 3 (IF66J) -- S71 -- 2016/1 \\
+\\
+\hline
+\end{tabular}}
+% ---]
+
+% Insere título, autores e data [---
+\maketitle
+% ---]
+
+% Resumo [---
+% Sustituir pelo seu resumo
+\begin{abstract}
+\noindent O resumo deve ter entre 150 e 200 palavras. Apesar de breve, deve fornecer uma visão completa do trabalho. Por isso, é importante mencionar, pelo menos: a motivação para a realização do trabalho, a abordagem para a solução do problema e os resultados obtidos. Recomenda-se redigí-lo somente após finalizar todo o documento. Veja em \cite{Koopman97} uma descrição mais detalhada do conteúdo esperado em um bom resumo. Quanto à forma, utiliza-se um único parágrafo, acrônimos apenas se realmente necessários e nenhuma referência bibliográfica. Logo, eu não poderia ter incluído aqui o \cite{Koopman97}, mas esse é o momento de apresentá-lo. Além disso, este resumo não é necessariamente um resumo, mas sim um breve guia para a elaboração de um resumo. Se fosse um resumo, estaria apresentando o modelo. Por exemplo: \dots relatórios técnicos são instrumentos importantes para a comunicação de coisa e tal. Este documento apresenta um modelo para coisa e tal da disciplina Oficina de Integração 3. O editor de texto utilizado é o \LaTeX ~e a classe de documento adotada é a \textit{article}, recomendada para coisa e tal\dots. Além do título e autores, o resumo também costuma ser utilizado para a indexação do documento nas bases de dados. Portanto, é um recurso valioso para o leitor conhecer e julgar o seu trabalho.
+\end{abstract}
+% ---]
+
+%===============================================================
+% Corpo do texto [---
+% Substituir pelo seu relatório
+
+\section{Introdução}
+\label{sec:intro}
+
+%http://cs.brown.edu/about/system/software/latex/doc/fancybox.pdf
+\setlength{\fboxsep}{10pt}
+\begin{center}
+\fbox{
+\begin{minipage}{11.8cm}
+\begin{center}
+\LARGE\danger\\
+\smallskip
+\footnotesize{Leia todo este documento com atenção. O texto não é apenas placeholder, há instruções e dicas importantes para a elaboração do relatório técnico. Faça seu relatório a partir do arquivo \texttt{tex} deste modelo (abra o \texttt{tex}, faça um `Save as' e mãos à obra).}
+\end{center}
+\end{minipage}}
+\end{center}
+
+%http://cs.brown.edu/about/system/software/latex/doc/fancybox.pdf
+\setlength{\fboxsep}{10pt}
+\begin{center}
+\fbox{
+\begin{minipage}{11.8cm}
+\begin{center}
+\LARGE\danger\\
+\smallskip
+\footnotesize{Conteúdos obrigatórios do relatório técnico: 1) figura com a visão geral do projeto; 2) requisitos (sugestão: inserir ambos na seção Introdução); 3) tabela com os custos do projeto (sugestão: inserir na seção Resultados).}
+\end{center}
+\end{minipage}}
+\end{center}
+
+\noindent
+Existem inúmeras sugestões de estruturas para a introdução. Há quem diga que não podem faltar o \textit{objetivo geral} e \emph{objetivos específicos}, outros exigem uma subseção \textit{metodologia}, outros subseções para o \textit{problema} e \textit{justificativa}, e assim vai. Todos estão certos. Mas, no final das contas, basta lembrar que a introdução deve abordar estes três grandes aspectos do projeto: \textbf{o quê}, \textbf{porquê} e \textbf{como} \cite{Acorede09}. Isto é o necessário para a que a sua introdução seja suficientemente descritiva, pouco ``burocrática'' e sem sobreposição de conteúdos. Lembre-se também de mantê-la interessante e de leitura agradável e que não é obrigatório criar subseções.
+
+\section{Estrutura}
+\label{sec:estrut}
+
+A estrutura também é chamada de `esqueleto' do relatório. Recomenda-se que a estrutura completa, ou uma estimativa dela, seja a primeira etapa do processo de elaboração do relatório. Com excessão da \textit{introdução} e da \textit{conclusão}, não é obrigatório adotar a estrutura tradicional, que utiliza seções chamadas de \textit{fundamentação teórica} e \textit{desenvolvimento}. É claro que deve existir conteúdo referente a isso, mas não necessariamente com estes nomes. O mesmo vale para a seção \textit{resultados} (apesar de ser um pouco estranho um relatório técnico sem uma seção \textit{resultados}). Veja, por exemplo, como os três artigos a seguir foram organizados.\\
+\\
+\noindent
+\textit{Integrating hardware and software for the development of microcontroller-based systems} \cite{Dhaher01}, 12 páginas, citado 35 vezes \cite{GScholar14}. Se estivesse no formato deste modelo teria umas 26 páginas.
+\begin{compactenum}
+  \item Introduction
+  \item Laboratory facilities
+  \begin{compactenum}
+    \item Hardware
+    \item Software
+  \end{compactenum}
+  \item Course structure
+  \item Teaching laboratory
+  \begin{compactenum}
+    \item LAB 1: introduction to the development environment
+    \item LAB 2: structured assembly language programming
+    \item LAB 3: hardware interfacing
+    \item LAB 4: parallel I/O
+    \item LAB 5: interrupt and interrupt handling
+  \end{compactenum}
+  \item Project laboratories
+  \begin{compactenum}
+    \item Line tracking robot
+    \item Infrared communication project
+  \end{compactenum}
+  \item Student reactions and difficulties
+  \item Future expansion
+  \item Conclusion
+\end{compactenum}
+\vspace{\baselineskip} 
+
+\noindent
+\textit{BCI2000: A general-purpose brain-computer interface (BCI) system} \cite{Schalk04}, 10 páginas, citado 1020 vezes \cite{GScholar14}. Se estivesse no formato deste modelo teria umas 22 páginas.
+\begin{compactenum}
+  \item Introduction
+  \begin{compactenum}
+    \item Brain-computer interface (BCI) technology
+    \item Further development of BCI technology
+  \end{compactenum}
+  \item BCI2000 system design
+  \begin{compactenum}
+    \item Essential features
+    \item Modules
+    \item System variables
+  \end{compactenum}
+  \item Initial implementations of BCI2000
+  \begin{compactenum}
+    \item Plataform
+    \item Modules
+  \end{compactenum}
+  \item Evaluation and validation of BCI2000
+  \begin{compactenum}
+    \item Real-time capabilities
+    \item Online performance
+  \end{compactenum}
+  \item Discussion
+  \begin{compactenum}
+    \item Summary
+    \item Benefits of BCI2000
+    \item Future development of BCI2000
+  \end{compactenum}
+  \item Availability of BCI2000 to other research groups
+  \item Future expansion
+  \item Conclusion
+\end{compactenum}
+\vspace{\baselineskip} 
+
+\noindent
+\textit{Towards fully autonomous driving: systems and algorithms} \cite{Levinson11}, 6 páginas, citado 75 vezes \cite{GScholar14}. Se estivesse no formato deste modelo teria umas 14 páginas.
+\begin{compactenum}
+  \item Introduction
+  \item System and vehicle
+  \begin{compactenum}
+    \item Hardware
+    \item Software
+  \end{compactenum}
+  \item Unsupervised laser calibration
+  \item Mapping and localization
+  \item Object recognition
+  \item Trajectory planning  
+  \item Dynamical modeling and control  
+  \item Traffic light detection  
+  \item Generic sign detection and direction-invariant stop sign classification
+  \item Conclusion
+\end{compactenum}
+\vspace{\baselineskip} 
+
+Em \cite{CardiffFYPR11} há boas sugestões de estruturas e outras dicas para a elaboração de um trabalho de conclusão de curso (final year project). Apesar de tratar-se de um guia para a elaboração de um relatório mais extenso, pode fornecer idéias para você criar a estrutura mais adequada para este seu relatório técnico.\\
+
+\section{Redação}
+\label{sec:redac}
+
+Um texto técnico-científico deve ser objetivo, claro e preciso \cite{GenerosoPedagogia}. A seguir você encontra algumas dicas para a redação. No Apêndice 1 de \cite{Hartley08} também há dicas interessantes.\\
+
+\begin{compactitem}
+\item Sempre releia o que acabou de escrever. Pergunte-se se outra pessoa conseguiria entender a idéia a partir do que você escreveu.
+\item A concisão é muito importante. Em \cite{GenerosoPedagogia} há uma boa definição de um texto conciso: ``é aquele que transmite o máximo de informações com um mínimo possível de palavras sem prejuízo da compreensão''.
+\item Prefira períodos curtos (frases curtas). Períodos longos, se não forem elaborados cuidadosamente, podem ficar truncados e comprometer a compreensão. 
+\item Grandiloquência e rebuscamento não combinam com um texto técnico-científico. A prioridade é transmitir a mensagem de maneira clara. Em \cite{GenerosoPedagogia} tem até uma piada sobre isso: ``Desnecessário faz-se empregar estilo de escrita demasiadamente rebuscado, conforme deve ser do consentimento de V. S\textsuperscript{a}. Outrossim, tal prática advém de esmero excessivo que beira o exibicionismo.''
+\item Em textos técnico-científicos, recomenda-se o uso da terceira pessoa. Por exemplo, ao invés de escrever \textit{soldamos as peças}, prefira \textit{as peças foram soldadas}. Este é um tópico polêmico já que é dificil negar que, muitas vezes, o uso da primeira pessoa deixa o texto mais agradável. De qualquer forma, dê preferência para a impessoalidade.
+\item Conecte as idéias. Reler o que acabou de escrever auxilia na criação de um texto com seqüência lógica. Também, a seguinte dica de \cite{BlogPosgrad14} pode ajudar: ``Antes de iniciar, organize um roteiro com as idéias e a ordem em que elas serão apresentadas. Estabeleça um plano lógico para o texto. \textbf{Só escreve com clareza quem tem as idéias claras na mente}''. Isso vale também para a estrutura de seções (`esqueleto' do relatório).
+\item Apesar de não ser um texto para leigos, muitas vezes o leitor não possui o mesmo embasamento teórico e técnico que você. Use o bom senso e a sua experiência para decidir que pontos requerem descrições mais detalhadas, e em quais deles descrições superficiais são suficientes.
+\item Palavras estrangeiras provavelmente estarão bastante presentes em um relatório técnico de engenharia. Embora muitas destas palavras já estejam presentes no nosso dia-a-dia, na hora de colocá-las no papel, especialmente em um texto formal, é necessário adotar o itálico. Para saber se uma palavra está incorporada ao português, faça uma busca no vocabulário ortográfico da língua portuguesa da Academia Brasileira de Letras \cite{ABLconsulta}. No entanto, no nosso relatório técnico, podemos ser tolerantes. Por exemplo, software e hardware não precisam de itálico. Já o termo \textit{thread}, acho que sim. Agora você deve ter pensado -- \textit{cacildis, que lambança!} Não se desespere, independentemente da unanimidade ou não da necessidade do itálico, o mais importante é manter a \textbf{consistência} ao longo do texto. Então, se é \textit{thread}, é \textit{thread} sempre. Se é thread, é thread sempre. Ainda, é possível muitas vezes resolver essa pendenga simplesmente adotanto o termo em português, quando existir, mesmo que pareça estranho. Por exemplo, ao invés de \textit{framework}, adotar \textit{arcabouço}. Só pra ilustrar como esta questão gera divergências, a Secretaria de Comunicação do Senado Federal, em suas normas internas, requisita que muitos estrangeirismos sejam grafados sem itálico ou aspas \cite{SenadoSecom14}. 
+\end{compactitem}
+
+\section{\LaTeX}
+\label{sec:latex}
+
+Ao contrário da opinião do coelhinho da Figura \ref{fig:bunnySuicides}, fazer no \LaTeX ~não é tão desesperador assim. O \LaTeX ~só quer o seu bem e vai te ajudar a preparar um documento caprichado. Para compilar o arquivo \texttt{tex} do modelo não é necessário qualquer complemento \texttt{sty}, \texttt{cls} ou \texttt{bib} externo. Use o editor de sua preferência. Para Windows, o mais difundido é o TeXnicCenter \cite{Texniccenter}. O TeXstudio \cite{Texstudio} parece ser interessante. O WinShell é mais simples \cite{Winshell}. Opinião pessoal: acho o TeXnicCenter poluído e já vi bugs no TeXstudio. Sugiro o WinShell -- funciona bem, é fácil de usar e dá conta do recado.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=10cm]{BunnySuicidesLatex.png}
+\caption{\small{O coelhinho que não queria usar \LaTeX. Adaptado de \cite{Riley03}.}}
+\label{fig:bunnySuicides}
+\end{figure}
+
+Pra quem nunca usou o \LaTeX, aí vai um super-ultra-short guide para um Hello World.
+
+\begin{description}
+\item[Passo 1.] Instale a distribuição MiKTeX do \TeX/\LaTeX.
+  \begin{compactitem}
+    \item MiKTeX: \url{http://miktex.org} (Basic MiKTeX Installer)
+  \end{compactitem}
+\item[Passo 2.] Instale o editor WinShell.
+  \begin{compactitem}
+    \item WinShell: \url{http://www.winshell.de}
+  \end{compactitem}
+\item[Passo 3.] Abra o WinShell $\rightarrow$ menu File $\rightarrow$ New $\rightarrow$ TeX-Document. Insira o código a seguir \cite{Unwalla06} e depois compile: menu Execute $\rightarrow$ LaTeX. Será gerado um pdf com o mesmo nome e no mesmo diretório do arquivo \texttt{tex}.
+
+\begin{Verbatim}[xleftmargin=0mm]
+\documentclass{article}
+\begin{document}
+A \textbf{bold \textit{Hello \LaTeX}} to start!
+\end{document}
+\end{Verbatim}
+\end{description}
+
+Fora isso, com um pouquinho de boa vontade e muito Google você fica craque em pouco tempo. A propósito \cite{Unwalla06}:
+\begin{compactitem}
+\item \LaTeX ~pronuncia-se `lay-tech' ou `lah-tech'.
+\item O \textit{Comprehensive TEX Archive Network} (CTAN), \url{http://www.ctan.org}, é o repositório oficial de código e documentação do \LaTeX.
+\item O livro mais recomendado é o \textit{The LaTeX Companion}, Frank Mittelbach e Michel Goossens,  2nd ed., 2004. Tem 1120 páginas!
+\item Para o primeiro contato, um material bastante recomendado é o \textit{The Not So Short Introduction to \LaTeX2e}, Tobias Oetiker, 2014. Disponível em \url{http://www.ctan.org/tex-archive/info/lshort/english},
+\end{compactitem}
+
+\subsection{Editores online}
+\label{subsec:online}
+
+Além dos editores mencionados, há ainda os editores online. O maior benefício é a possibilidade de compartilhar o documento com outras pessoas, o que facilita bastante os trabalhos em equipe. Já ouvi boas recomendações do ShareLaTeX \cite{Sharelatex} e do Overleaf (antigo WriteLaTeX) \cite{Overleaf}. Mas alguns estudantes relataram problemas com a acentuação no ShareLaTeX. Então, recomendamos o Overleaf.
+
+\begin{compactitem}
+\item ShareLaTeX: \url{https://pt.sharelatex.com}
+\item Overleaf: \url{https://www.overleaf.com}
+\end{compactitem}
+
+Para transferir este modelo para o Overleaf, após fazer o cadastro:
+
+\begin{description}
+\item[Passo 1.] Requisite um Upload zip (ícone ao lado de NEW PROJECT).
+\item[Passo 2.] Suba um zip contendo os arquivos necessários para o ~\LaTeX ~fazer a compilação: arquivo \texttt{tex}, arquivos das figuras e arquivo \texttt{bib} com a bibliografia. Sugestão: o \texttt{IF66J\_Modelo\_RelatTecnicoLaTeX.zip} já está organizado pra isso.
+\item[Passo 3.] Substitua \verb|\usepackage[latin1]{inputenc}| no preâmbulo, por\\
+\verb|\usepackage[utf8]{inputenc}|.
+\item[Passo 4.] Só isso. Nem precisa pedir pra compilar porque o Overleaf gera previews (compilações) automaticamente. É possível alterar este comportamento do ambiente de Auto para Manual, ao lado da palavra Preview.
+\item[Passo 5.] Para baixar o pdf correspondente ao preview, clicar em PDF lá em cima.
+\end{description}
+
+\subsection{Gerenciando e chamando referências}
+\label{subsec:refs}
+
+Gerenciar e chamar as referências no \LaTeX ~é moleza. Para chamar uma referência basta usar o comando \verb|\cite{minhaRef}|, onde \texttt{minhaRef} é o label da referência. As referências ficam em um arquivo \texttt{bib}, que pode ser gerenciado a partir do próprio editor ou de aplicativos específicos para isso. O JabRef \cite{Jabref} é um dos mais populares. 
+
+\begin{compactitem}
+\item JabRef: \url{http://jabref.sourceforge.net/}
+\end{compactitem}
+
+O comando \verb|\bibliography{meuArquivoBib}|, inserido no final do arquivo \texttt{tex}, antes do comando \verb|\end{document}|, realiza o link entre os arquivos \texttt{tex} e \texttt{bib}.
+
+Estão disponíveis diferentes estilos de formatação da lista de referências e das chamadas. Neste modelo, vamos usar o estilo \texttt{unsrt} do \LaTeX ~\cite{Mori09}. O estilo é especificado utilizando-se o comando \verb|\bibliographystyle{unsrt}| antes do comando \verb|\bibliography|. Importante: no estilo \texttt{unsrt}, para inserir dados adicionais da referência, use o campo \texttt{note}.
+
+Exemplo:\\
+\\
+\noindent
+\verb|Uma estrutura de artigo científico amplamente aceita é a IMRAD|\\
+\verb|(introduction, method, results and discussion) \cite{Hartley08}.|,\\
+resulta em:\\
+\noindent
+Uma estrutura de artigo científico amplamente aceita é a IMRAD (introduction, method, results and discussion) \cite{Hartley08}.\\
+\\
+\noindent
+E, na seção Referências, aparecem os dados da \texttt{Hartley08} que você inseriu no arquivo \texttt{bib}:\\
+\noindent
+\cite{Hartley08} ~~James Hartley. \textit{Academic Writing and Publishing: A Practical Handbook.}\\
+\hspace*{0.5cm} Taylor \& Francis, 2008.\\
+
+Muitas referências podem ser encontradas na web já prontas para serem inseridas no arquivo \texttt{bib}. Para procurá-las, a palavra-chave é \textit{BibTeX}, que é o framework de gerenciamento de referências usado pelo \LaTeX. Tente, por exemplo, googlar \textit{``academic writing and publishing'' book bibtex}.
+
+\section{Figuras, tabelas e equações}
+\label{sec:fte}
+
+Atenção para as regras a seguir.\\
+
+\begin{compactitem}
+\item Figuras e tabelas sempre devem ser chamadas a partir do texto. Para isso, utilize as palavras Figura/Figuras e Tabela/Tabelas com iniciais maiúsculas.
+\item O conteúdo das figuras e tabelas deve ser bem explicado.
+\item Se a figura/tabela não é de sua autoria, cite a fonte após o ponto final da legenda da seguinte forma: `Fonte: [referência]'. A referência deve constar na seção Referências, como qualquer outra.
+\item Se a figura/tabela não é de sua autoria mas você a editou, cite a fonte após o ponto final da legenda da seguinte forma: `Adaptado de [referência]'. A referência deve constar na seção Referências, como qualquer outra.
+\item A legenda de uma figura fica abaixo da figura e a legenda de uma tabela fica acima da tabela.
+\item Jamais exagere no tamanho de uma figura, especialmente se a intensão for estender o documento artificialmente. Isso não funciona! Qualquer leitor vai notar. Sem falar que compromete a estética e desperdiça recursos. Uma estratégia para usar o espaço de forma eficiente e estética é colocar várias figuras relacionadas em uma mesma \textbf{F}igura (`Figura $x$' do documento), na forma de um grid. Na Figura $x$, estas figuras são agora \textit{subfiguras} que podem ser indexadas por (a), (b) \ldots ($n$). Todas as subfiguras devem ser mencionadas na legenda e, de preferência, também no texto.
+\item Tabelas são abertas nas laterais, isto é, não possuem bordas externas esquerda e direita.
+\item Equações sempre devem ser chamadas do texto, mas não é obrigatório usar a palavra Equação/Equações. Na chamada de equações, também não é obrigatório usar o índice (número identificador localizado à direita) da equação. Quando a equação for inserida diretamente no corpo do parágrafo, junto com o texto, esta equação não recebe um índice.
+\item Todos os elementos das equações (variáveis) devem ser explicados. Uma vez que aparecem diretamente no corpo do parágrafo, junto com texto, devem estar em itálico para serem facilmente discriminados.
+\item Equações que não são da sua autoria também devem ser referenciadas. A referência ([referência]) fica no texto, próxima da chamada da equação. Mas sempre vale o bom senso. Por exemplo, a equação da velocidade, $v = s/t$, onde $s$ é o espaço e $t$ é o tempo, não precisa de referência. Observe que esta equação foi inserida diretamente no corpo do parágrafo, junto com o texto. Neste caso, ela não é identificada com um índice.
+\end{compactitem}
+\vspace{\baselineskip} 
+
+A seguir é apresentado um exemplo envolvendo equação, tabela e figura.\\
+
+\noindent
+``Na \textit{notação posicional}, um numeral inteiro de base $b$ qualquer pode ser convertido para a base $10$, conforme
+
+\begin{equation}\label{eq:posicional}
+S_{[10]} = \sum_{p=0}^{n}a_p b^p,
+\end{equation}
+
+\noindent
+onde $a$ é o algarismo e $p$ é a posição do algarismo dentro do numeral a ser convertido, sendo $p=0$ para o algarismo mais da direita, denominado \textit{menos significativo} (para as definições de número, numeral e algarismo, veja \cite{JFPSilveira11}).''\\
+
+\noindent
+Outra opção seria:\\
+
+``Na \textit{notação posicional}, um numeral inteiro de base $b$ qualquer pode ser convertido para a base $10$ conforme a Equação \ref{eq:posicional}, onde $a$ é o algarismo e $p$ é a posição do algarismo dentro do numeral a ser convertido. $p=0$ para o algarismo mais da direita, denominado\dots.''
+
+Para equações diretamente no corpo do parágrafo, junto com o texto, utilize o recurso de equações inline do \LaTeX. ~Uma das maneiras de se fazer isso é colocando a equação e/ou seus elementos dentro de \verb|$$|. Por exemplo:\\
+
+\noindent
+\verb|$y=x+c$, onde $c$ é uma constante|, resulta em:\\
+\noindent
+$y=x+c$, onde $c$ é uma constante.\\
+
+\noindent
+Continuando com o exemplo:\\
+
+\noindent
+``A Tabela \ref{tab:simbolos} apresenta os símbolos adotados em sistemas numéricos de diferentes bases $b$. O sistema numérico \textit{decimal} (base 10) tem sua origem no fato de possuirmos 10 dedos nas mãos. A Figura \ref{fig:bases} mostra exemplos de seres vivos que utilizam os sistemas numéricos da Tabela \ref{tab:simbolos}. Observe que os golfinhos (Figura \ref{fig:bases}(d)) usam o sistema numérico \textit{binário}, o mesmo dos computadores.'' 
+
+\begin{table}[h]
+\caption{\small{Símbolos adotados em sistemas numéricos de diferentes bases $b$.}}
+\begin{center}
+\begin{tabular}{l|c|c}
+\hline
+$b$ & Nome & Símbolos \\
+\hline
+10 & decimal & 0,1,2,3,4,5,6,7,8,9 \\
+8 & octal & 0,1,2,3,4,5,6,7  \\
+4 & quaternário & 0,1,2,3 \\
+2 & binário & 0,1 \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:simbolos}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tabular}{cccc}
+  \includegraphics[width=2.8cm]{SistNumSeres_base10_3.png} &
+  \includegraphics[width=2.8cm]{SistNumSeres_base8_3.png} &
+  \includegraphics[width=2.8cm]{SistNumSeres_base4_3.png} &
+  \includegraphics[width=2.8cm]{SistNumSeres_base2_3.png} \\
+ (a) & (b) & (c) & (d)
+\end{tabular}
+\caption{\small{Exemplos de seres vivos que utilizam sistemas numéricos de diferentes bases. (a) humanos: base 10, (b) Simpsons: base 8, (c) caranguejos: base 4 e (d) golfinhos: base 2.}}
+\label{fig:bases}
+\end{figure}
+
+Não tente brigar com o \LaTeX ~para posicionar as figuras e tabelas onde você acha melhor, deixe que ele distribua e relaxe. As chamadas são feitas facilmente utilizando-se os comandos \verb|\label{meuLabel}| dentro do ambiente da figura, tabela ou equação e \verb|\ref{meuLabel}| no texto. Não altere o tamanho (\verb|\small|) da fonte das legendas do modelo \texttt{tex}. 
+
+Tabelas mais sofisticadas podem às vezes ser um pouco chatas de se fazer no \LaTeX, ~mas depois de pegar o jeito fica fácil. A Tabela \ref{tab:titulos} apresenta o número de títulos em diferentes campeonatos de times de futebol do Cazaquistão \footnote{Claro que a tabela é fake. Isto é uma nota de rodapé, obtida com o comando \texttt{\textbackslash footnote\{Meu texto aqui.\}} } . Observe que ela utiliza o recurso de `mesclar células' (termo usado pelo editor MS Word), obtido no \LaTeX ~a partir dos comandos \verb|\multirow| ~e \verb|\multicolumn|.
+
+\begin{table}[h]
+\caption{\small{Número de títulos em campeonatos nacionais e internacionais dos times mais populares do Cazaquistão.}}
+\begin{center}
+\begin{tabular}{l|l|c|c|c|c}
+\hline
+\multirow{2}{*}{Divisão} & \multirow{2}{*}{Time} & \multicolumn{2}{c|}{Camp. Nacional} & \multicolumn{2}{c}{Camp. Internacional}\\
+\cline{3-6}
+{} & {} & Copa do Rei & Brasileirão & Libertadores & Champions\\
+\hhline{======}
+\multirow{2}{*}{$1^a$}   & Águias & 12 & 2 & 0 & 0 \\
+                         & KZAQs & 7 & 1 & 1 & 0 \\
+\hline
+$2^a$ & Powers & $\pi$ & $\sqrt{2}$ & 0 & 1 \\
+\hline                         
+\end{tabular}
+\end{center}
+\label{tab:titulos}
+\end{table}
+
+\section{Professor, quantas páginas?}
+\label{sec:npaginas}
+
+Só pra ter uma referência, vamos considerar os padrões de algumas revistas científicas, que estabelecem um mínimo de 3000 ou de 5000 palavras para o corpo do texto, dependendo do tipo de artigo. Se adotássemos as normas para elaboração trabalhos acadêmicos da UTFPR \cite{UTFnormas08} -- fonte Times 12 pt, espaçamento 1,5, margens esquerda e superior de 3 cm, margens direita e inferior de 2 cm -- 3000 palavras ocupariam umas 7 páginas e 5000 palavras ocupariam umas 12 páginas. Apesar de parecer mais compacto, no nosso modelo os números de páginas seriam os mesmos (observe que, apesar da fonte 11 pt e espaçamento simples, as margens são grandes). Como ainda existem os elementos pré-textuais, referências, figuras e os espaçamentos entre as seções, o número de páginas certamente aumenta. Vamos considerar, por exemplo, que um relatório de 3000 palavras ocupe então 10 páginas. Esta é uma faixa de números de palavras e páginas compatível com o que esperamos para a disciplina. Outro dado interessante com relação à extensão deste tipo de documento pode ser encontrado em \cite{CardiffFYPR11}, que estabelece um limite de 15000 palavras para o corpo do texto de um relatório de trabalho de conclusão de curso. Com base em tudo isso, vamos então estabelecer as regras para o relatório técnico da IF66J:
+
+\begin{compactitem}
+\item Mínimo de 3500 e máximo de 6000 palavras, contadas a partir do arquivo pdf, utilizando uma das ferramentas a seguir.
+  \begin{compactitem}
+    \item Translator's Abacus (free):\\
+		\url{http://www.globalrendering.com/download.html}
+    \item WordCounter online word counter:\\
+		\url{http://www.docwordcounter.com/}
+    \item Count On It online word counter:\\
+		\url{http://felix-cat.com/tools/wordcount/} (talvez pdf limitado em 1 MB)
+  \end{compactitem}
+Não é possível afirmar que estas ferramentas apresentam contagens exatas, mas é o suficiente para as nossas necessidades. Ainda, as contagens de cada ferramenta não são idênticas. Este pdf por exemplo, segundo o Translator's Abacus possui 4534 palavras e segundo o WordCounter, 4433 palavras.  Adote aquela da sua preferência ou, se for necessário, aquela que resulta em uma contagem mais conveniente para a sua situação.
+\item Mínimo de 10 e máximo de 15 páginas.
+\item Mínimo de 4 figuras. 
+\item Mínimo de 10 referências.
+ \end{compactitem}
+ 
+\section{Antes de enviar para os professores}
+\label{sec:enviar}
+ 
+Não envie para os professores da disciplina um relatório inacabado, ou em outras palavras, mal feito. Certamente você tem experiência e bom senso pra saber quando o documento está decente e adequado para ser apresentado aos professores. Sabemos que você sabe, mas não custa reforçar que \textbf{o trabalho é da equipe}. Os professores requisitarão correções e melhorias, mas não tem superpoderes para transformar um relatório muito ruim em bom.
+
+Assim, é importante sempre fazer revisões. No Apêndice 2 de \cite{Hartley08} há um excelente guia para a revisão detalhada de um texto técnico-científico (conteúdo e estrutura). Outra abordagem que pode auxiliar na melhoria do texto é uma autoavaliação segundo critérios bem específicos. Veja a seguir alguns critérios utilizados pelos revisores (peer review) dos artigos científicos de dois congressos diferentes. Observe que estes critérios poderiam ser aplicados também na avaliação de um relatório técnico.
+
+\subsection{Conjunto de critérios \#1}
+\label{subsec:peerrev1}
+
+\begin{compactenum}
+  \item Technical soundness (Are the ideas developed in a correct way?)
+  \begin{compactenum}
+    \item Completely correct
+    \item Probably correct (some minor points not clear)
+    \item Has only minor errors
+    \item Not enough details to judge
+    \item Has major errors (please justify)
+  \end{compactenum}
+    \item Presentation (Is the paper well written? Is it clear, well organized?)
+  \begin{compactenum}
+    \item Excellent, paper is clear and well written
+    \item Very good, but it can be improved is small points
+    \item Good, but has minor errors in writing and/or figures
+    \item Weak, with lots of minor errors in writing and/or figures
+    \item Unreadable (please justify)
+  \end{compactenum}
+    \item Overall recommendation (How do you classify this paper in a single grade?)
+  \begin{compactenum}
+    \item Accept for Oral Presentation
+    \item Accept for Poster Presentation
+    \item Reject
+  \end{compactenum}
+\end{compactenum}
+
+\subsection{Conjunto de critérios \#2}
+\label{subsec:peerrev2}
+ 
+ \begin{compactenum}
+  \item Overall evaluation
+  \begin{compactenum}
+    \item strong accept
+    \item accept
+    \item weak accept
+    \item borderline paper
+    \item weak reject
+    \item reject
+    \item strong reject
+  \end{compactenum}
+Para todos os critérios a seguir, as pontuações são: 
+  \begin{compactenum}  
+    \item excellent
+    \item good
+    \item fair
+    \item poor
+    \item very poor
+  \end{compactenum}
+  \item Technical Content -- Scientific relevance/importance (research or engineering)
+  \item Technical Content -- Methodology
+  \item Technical Content -- Results and data analysis
+  \item Technical Content -- Discussion and conclusion
+  \item Technical Content -- Technical soundness/plausibility
+  \item Presentation -- Clarity of problem statement and objective
+  \item Presentation -- Quality and size of illustrations 
+  \item Presentation -- Clarity of writing, standard of language
+  \item Presentation -- References (number and quality)
+  \item Presentation -- Title concise and  informative
+  \item Presentation -- Abstract (objective, scope, results)
+  \item Presentation -- Adequate length
+  \item General -- Overall quality rating
+\end{compactenum}
+ 
+ \section{Sugestões para os professores}
+ \label{sec:sugestoes}
+ 
+Por favor, fique à vontade para fazer sugestões para o aperfeiçoamento de qualquer aspecto deste modelo, em qualquer momento. Comentários pertinentes serão sempre bem vindos. Valorizamos sinceramente o seu retorno e interesse em contribuir.
+ 
+\section{Conclusão}
+\label{sec:conc}
+
+Outros nomes possíveis para esta seção são \textit{Considerações finais} ou \textit{Conclusões} (no plural). Deve apresentar um panorama geral do projeto com ênfase no que foi atingido, mencionando-se os principais objetivos, seus resultados e o que foi aprendido \cite{CardiffFYPR11}. Seja objetivo e mantenha o foco nos aspectos técnicos, de preferência incluindo dados quantitativos. Costuma-se também apresentar sugestões de \textit{trabalhos futuros}, isto é, o que pode ser feito para a continuidade do projeto.
+
+O relatório será avaliado pelos professores da disciplina e por uma banca e conta pontos importantes. Lembre que a banca não acompanhou a execução do projeto. Na maioria dos casos, é por meio do relatório que acontece o primeiro contato dos julgadores com o seu trabalho. Portanto, é essencial deixar uma boa impressão e valorizar o seu projeto. Um bom trabalho pode facilmente ser ofuscado por um relatório pobre ou descuidado.
+
+A versão final deste documento permanecerá à disposição das pessoas. É exclusivamente através dele que o seu trabalho será julgado por aqueles que não viram o protótipo ou não acompanharam a defesa. O objetivo é que o relatório sirva como uma fonte de pesquisa, referência ou inspiração para pessoas interessadas na área do seu projeto, ou até mesmo em reproduzí-lo ou aperfeiçoá-lo.
+
+Por fim, tenha em mente que a prioridade é a qualidade do relatório e não a sua extensão, isto é, qualidade e não quantidade. Ao mesmo tempo, não deve ser muito curto, comprometendo a \textbf{completude}. Bom senso sempre e bom trabalho!
+ 
+\setlength{\fboxsep}{10pt}
+\begin{center}
+\fbox{
+\begin{minipage}{11.8cm}
+\begin{center}
+\LARGE\danger\\
+\smallskip
+\footnotesize{Este modelo foi redigido em uma linguagem muitas vezes informal, o seu relatório deve ser formal. Neste modelo não houve preocupação em usar o itálico para termos estrangeiros, no seu relatório deve haver.}
+\end{center}
+\end{minipage}}
+\end{center}
+ 
+\section*{Agradecimentos}
+ 
+Esta seção é opcional. Mencione colegas, parentes, professores, fornecedores, chineses `craqueadores' de softwares ou quaisquer outras pessoas/entidades, humanas ou não, a quem você queira manifestar sua gratidão. Observe que esta seção não é numerada (comando \verb|\section*{Agradecimentos}|).
+
+%Insere referencias [---
+\bibliographystyle{unsrt}
+\bibliography{IF66J_v1} % Substituir pelo seu arquivo bib
+% ---]
+
+% ---]
+
+\end{document}
+

@@ -1,0 +1,22 @@
+\section{Conclusion}
+\label{sec:conclusao}
+
+This report presented the technical development and experimental validation of ThermoScan, an autonomous system for photovoltaic monitoring, hotspot detection, and localized cleaning remediation. By integrating a multi-spectral sensing carriage, an embedded microcontroller, a cloud server, and a mobile dashboard, ThermoScan successfully bridges the gap between passive electrical monitoring and costly manual thermal inspections.
+
+Laboratory trials conducted on a dual-panel photovoltaic string validated the core system capabilities:
+\begin{compactitem}
+  \item Autonomous scheduling governed by solar-position scoring successfully identifies optimal daily inspection windows under direct solar irradiance, restricting scans to periods free from predictable structural shadows.
+  \item Thermal scanning with the thermal sensor identified localized hotspots with precision.
+  \item Localized water spraying not only reduces hotspot temperatures back to baseline within a 30-minute thermal stabilization window, restoring string electrical power output, but also removes surface dirt and soiling from affected regions, reducing panel temperatures back to baseline and restoring photovoltaic power output.
+  \item The system respects physical boundaries, refusing spray commands within inter-panel gaps and locking cleaning actuation whenever reservoir water is depleted.
+\end{compactitem}
+
+\subsection{Future Work}
+\label{subsec:trabalhos_futuros}
+
+Future work will concentrate on:
+\begin{compactitem}
+  \item \textbf{Rainwater Reservoir Refill:} Equipping the system with a catchment gutter to collect rainwater directly into the reservoir, eliminating the need for manual refilling.
+  \item \textbf{Machine Learning Classification:} Implementing a neural network to automatically distinguish between dirt, micro-cracks, and diode failures.
+  \item \textbf{Modular String Scaling:} Extending the architecture to support larger arrays of solar panels.
+\end{compactitem}

@@ -1,0 +1,99 @@
+\section{System Requirements}
+\label{sec:requisitos}
+
+This section presents the essential functional, non-functional, and anti-requirements established for ThermoScan. The full list of requirements is available on the project blog.
+
+
+\subsection{Mechanical Requirements}
+\label{subsec:req_mec}
+
+{\small
+\setlength{\extrarowheight}{2pt}
+\begin{longtable}{p{1.3cm}|>{\raggedright\arraybackslash}p{10.4cm}}
+\caption{\small{Key Mechanical Requirements of ThermoScan.}}
+\label{tab:req_mecanicos}\\
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+MFR02 & The system shall use a linear rail mechanism with a sliding carriage. \\ \hline
+MFR03 & The carriage shall use a stepper motor and belt for horizontal motion. \\ \hline
+MFR04 & The carriage shall mount both the thermal camera and water nozzle. \\ \hline
+MFR13 & The thermal camera shall be mounted perpendicular to the panel, 12--15 cm away. \\ \hline
+MNFR03 & The linear rail shall utilize a V-slot profile. \\ \hline
+MNFR05 & The carriage drive motor shall be a NEMA 17 stepper motor. \\ \hline
+MNFR10 & The water reservoir capacity shall be 2 liters. \\ \hline
+MNFR17 & The pump/valve assembly shall limit nozzle flow to 30 mL/s. \\ \hline
+MAR01 & The system shall NOT use contact cleaning (brushes/wipers). \\ \hline
+MAR03 & The system shall NOT include cooling mechanisms to lower hotspot temperatures. \\
+\end{longtable}}
+
+\subsection{Electronic Requirements}
+\label{subsec:req_ele}
+
+{\small
+\setlength{\extrarowheight}{2pt}
+\begin{longtable}{p{1.3cm}|>{\raggedright\arraybackslash}p{10.4cm}}
+\caption{\small{Key Electronic Requirements of ThermoScan.}}
+\label{tab:req_eletronicos}\\
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+EFR01 & The system shall acquire and process thermal frames to detect hotspots. \\ \hline
+EFR02 & The system shall measure panel voltage (0--25 VDC). \\ \hline
+EFR03 & The system shall measure panel current (0--5 A). \\ \hline
+EFR05 & The system shall regulate and distribute 12V 5A DC power to the MCU, sensors, servos, and pump. \\ \hline
+EFR06 & The system shall include Normally Closed (NC) microswitches as limit failsafes. \\ \hline
+EFR10 & Bench tests shall use a dimmer and a Halogen lamp. \\ \hline
+ENFR01 & The system shall use an MLX90640 thermal camera communicating via I2C. \\ \hline
+ENFR02 & The system shall use an INA219 module via I2C to measure voltage and current. \\ \hline
+ENFR04 & The system shall transmit telemetry (temperature, voltage, current, power, status) via Wi-Fi. \\ \hline
+ENFR05 & The system shall store non-volatile data on a MicroSD card via SPI. \\ \hline
+ENFR06 & The PWM tilt servo shall sweep from \textasciitilde{}$-60^\circ$ to $0^\circ$ in 3--5 s during cleaning. \\ \hline
+ENFR08 & A MOSFET or relay module shall drive the pump for 3--5 s upon hotspot confirmation. \\
+\end{longtable}}
+
+\subsection{Software Requirements}
+\label{subsec:req_sof}
+
+{\small
+\setlength{\extrarowheight}{2pt}
+\begin{longtable}{p{1.3cm}|>{\raggedright\arraybackslash}p{10.4cm}}
+\caption{\small{Key Software Requirements of ThermoScan.}}
+\label{tab:req_software}\\
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+SFR02 & The app shall allow registering panel size, series count, spacing, min solar angle, and module ID. \\ \hline
+SFR07 & The firmware shall capture thermal frames along the usable X-axis, mapping each to its X-position. \\ \hline
+SFR08 & The carriage shall step every 2 cm along the X-axis for a 60\% overlap across the fixed 5 cm MLX90640ESF-BAA FOV. \\ \hline
+SFR09 & Upon hotspot detection, the firmware shall store its X-position to align the nozzle for cleaning. \\ \hline
+SFR11 & For multi-panel arrays, the firmware shall compute each panel's start/end coordinates from lengths and spacing. \\ \hline
+SFR13 & The firmware shall daily compute the solar incidence score and identify intervals meeting the minimum threshold. \\ \hline
+SFR28 & The module details screen shall display the latest 2D thermal map when available. \\ \hline
+SFR34 & Below 5\% reservoir capacity, the firmware shall abort cleaning and log ``reservoir depleted'' to the cloud. \\ \hline
+SFR37 & After cleaning, the firmware shall schedule a verification thermal measurement at least 30 minutes later. \\ \hline
+SNFR05 & The baseline panel temperature shall be the median of valid readings in the current acquisition sequence. \\ \hline
+SNFR06 & A region shall be classified as a hotspot candidate if its temperature is at least 10\textdegree{}C above baseline. \\ \hline
+SNFR07 & A hotspot shall be confirmed only if detected in at least two consecutive thermal acquisitions. \\
+\end{longtable}}

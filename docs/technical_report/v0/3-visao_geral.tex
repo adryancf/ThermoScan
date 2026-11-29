@@ -1,0 +1,17 @@
+\section{System Overview}
+\label{sec:architecture}
+
+ThermoScan is organized in three tiers that work together, as shown in Figure~\ref{fig:architecture}:
+
+\begin{compactitem}
+\item \textbf{Field device:} the mechanical structure, the sensors, and the actuators, controlled by a microcontroller. It inspects and cleans the panels and works autonomously.
+\item \textbf{Cloud backend:} a web service with a database. It stores the installation parameters, receives telemetry, stores inspection and cleaning history, and generates alerts.
+\item \textbf{Mobile app:} an application used by technicians to install the device and by managers and clients to follow the health of each module.
+\end{compactitem}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{images/system_overview.png}
+\caption{\small{General architecture of the ThermoScan system: field device, cloud backend, and app.}}
+\label{fig:architecture}
+\end{figure}

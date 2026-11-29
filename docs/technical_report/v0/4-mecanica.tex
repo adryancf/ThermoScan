@@ -1,0 +1,32 @@
+\section{Mechanical System}
+\label{sec:mechanical}
+
+The mechanical structure must move the thermal camera and the cleaning nozzle along the upper edge of the photovoltaic string with rigid, vibration-damped, and repeatable motion without touching the solar panels. Figure~\ref{fig:cad} shows the 3D CAD model of the system.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=12cm]{images/mechanical_design.png}
+\caption{\small{3D CAD model of the ThermoScan mechanical structure.}}
+\label{fig:cad}
+\end{figure}
+
+\begin{compactitem}
+\item \textbf{MDF and Plastic Structure:} MDF is chosen for the structural base due to its rigidity, low cost, and ease of machining, whereas high-density polyethylene (HDPE) is selected for the side panels because it does not absorb water and resists UV radiation under outdoor water spray.
+\item \textbf{Aluminum Profiles:} Three $90\text{ cm}$ V-slot aluminum profiles are adopted---two to support the photovoltaic panels and reinforce the frame, and a third along the upper edge as the linear rail---offering high torsional stiffness, standardized mounting slots, and modular structural integration.
+\item \textbf{Linear Rail:} The upper V-slot aluminum profile acts as the linear guideway, paired with a toothed GT2 timing belt ($2\text{ mm}$ pitch) driven by a NEMA 17 stepper motor at one end and tensioned by a spring-loaded idler pulley at the other. This belt-driven rail assembly provides repeatable, backlash-free horizontal translation within $\pm 0.2\text{ mm}$ over spans exceeding $100\text{ cm}$, using normally closed end-of-travel limit switches as deterministic homing references and defining a $15\text{ cm}$ parking zone outside the active panel area to prevent shading.
+\item \textbf{Sliding Carriage:} Custom 3D-printed in PETG for superior UV resistance and moisture tolerance, the sliding carriage rides on four wheels along the V-slot profile. It houses the thermal camera (mounted perpendicularly at $14\text{ cm}$ from the panel glass for a $5\text{ cm}$ acquisition window), the cleaning nozzle, and the servo motors in a single co-located assembly, eliminating spatial offsets between hotspot detection and cleaning.
+\item \textbf{Water System:} Contact-free hydraulic cleaning is performed by a water delivery circuit comprising a $2\text{ L}$ automotive washer reservoir, a $12\text{ V}$ pump, a $6\text{ mm}$ flexible silicone hose, and a custom 3D-printed nozzle, providing pressurized water-jet spraying.
+\item \textbf{Drag Chain:} A $1.5\text{ m}$ flexible 3D-printed drag chain is installed along the travel span to guide and control the movement of the water hose as the carriage translates, preventing kinking, tangling, or obstruction.
+\item \textbf{Cable and Electronics Enclosures:} Dedicated channels along the stationary frame and protective housings are 3D-printed in PETG to route the wiring harnesses and store the power supplies and electronic circuits, isolating sensitive hardware from dust and water spray.
+\item \textbf{Drainage Gutter:} A metal gutter mounted beneath the photovoltaic panels collects and drains the runoff water generated during cleaning, keeping moisture away from the MDF base and electronic enclosures.
+\end{compactitem}
+\vspace{\baselineskip}
+
+Figure~\ref{fig:prototype} shows the fully assembled physical prototype integrating all mechanical subsystems on the dual-panel test rig.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=12cm]{images/thermoscan_prototype.png}
+\caption{\small{Assembled ThermoScan prototype mounted on the dual-panel test rig.}}
+\label{fig:prototype}
+\end{figure}

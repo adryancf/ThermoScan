@@ -7,10 +7,10 @@ SHELL := /bin/bash
 FLUTTER ?= /home/acf/develop/flutter/bin/flutter
 PYTHON  ?= /usr/bin/python3
 
-API_URL ?= https://api-thermoscan.realan.space/api/v1
-
-# Network auto-detection: detects Wi-Fi/LAN IP of this machine (for serving APK locally)
-HOST_IP ?= $(shell hostname -I | awk '{print $$1}')
+# Network auto-detection: detects Wi-Fi/LAN IP of this machine (used for local API & serving APK)
+HOST_IP  ?= $(shell ip=$$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($$i=="src") {print $$(i+1); exit}}'); echo "$${ip:-$$(hostname -I | awk '{print $$1}')}")
+API_PORT ?= 8080
+API_URL  ?= http://$(HOST_IP):$(API_PORT)/api/v1
 
 # Output directories & server settings
 APK_DIR      ?= build/app/outputs/flutter-apk

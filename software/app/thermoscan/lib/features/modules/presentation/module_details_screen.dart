@@ -1510,10 +1510,8 @@ class _ModuleDetailsScreenState extends ConsumerState<ModuleDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Quick Robot Actions Bar (for Technicians & Managers on configured modules)
-            if (!mod.isPendingConfiguration &&
-                !(ref.watch(authControllerProvider).user?.isClient ??
-                    false)) ...[
+            // Quick Robot Actions Bar (on configured modules)
+            if (!mod.isPendingConfiguration) ...[
               _buildQuickActionsBar(mod, deviceStatus),
               const SizedBox(height: 16),
             ],

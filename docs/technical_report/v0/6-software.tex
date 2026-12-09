@@ -1,7 +1,7 @@
 \section{Software System}
 \label{sec:software}
 
-The software is divided into three parts: the embedded firmware, which controls the field device; the cloud backend, which stores the data and manages users; and the app, which is the user interface.
+The ThermoScan software architecture is divided into three layers with a strict separation of responsibilities: the embedded firmware on the ESP32, the cloud backend API, and the mobile application. All thermal analysis, hotspot confirmation, and actuation safety interlocks execute locally at the edge on the microcontroller. The cloud backend handles authentication, idempotent persistence, and multi-panel telemetry exposure without recalculating thermal baselines or confirming anomalies. The mobile application provides role-based installation, configuration, and visualization, rendering raw thermal frames without artificial matrix stitching.
 
 \subsection{Embedded Firmware}
 \label{subsec:firmware}
@@ -9,82 +9,65 @@ The software is divided into three parts: the embedded firmware, which controls 
 \subsubsection{Design}
 \label{subsec:fw_design}
 
-The firmware is built around a hardware abstraction layer (HAL), which isolates the control logic from the sensor and actuator drivers, and a finite state machine with nine states, which implements the whole operating cycle of the field device. Every state change goes through a single transition function, which also reports the new state to the backend, so the app always shows what the device is doing. Figure~\ref{fig:fsm} shows the states and the main transitions, and Table~\ref{tab:fsm} details the condition of each transition.
+The firmware follows a hexagonal (Ports and Adapters) architecture that decouples pure domain logic---thermal analysis, cleaning safety rules, solar geometry, and multi-panel rail geometry---from the ESP32 sensor and actuator drivers through a Hardware Abstraction Layer (HAL). The operational lifecycle is governed by a nine-state Finite State Machine (FSM), shown in Figure~\ref{fig:fsm}. Every state change passes through a single transition function that reports the active state to the backend, ensuring the mobile application reflects real-time device status.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{images/firmware_stm.png}
-\caption{\small{State machine of the ThermoScan embedded firmware. Red arrows are error transitions.}}
+\caption{\small{Finite state machine of the ThermoScan embedded firmware. Red arrows denote fault and recovery transitions.}}
 \label{fig:fsm}
 \end{figure}
 
-{\small
-\setlength{\extrarowheight}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{5.5cm}}
-\caption{\small{Transitions of the firmware state machine.}}\label{tab:fsm}\\
-\hline
-\textbf{From} & \textbf{To} & \textbf{Condition} \\
-\hline
-\endfirsthead
-\hline
-\endhead
-\hline
-\endfoot
-\hline
-\endlastfoot
-BOOT\_INIT & ERROR\_HALT & limit switch check or homing fails \\ \hline
-BOOT\_INIT & IDLE & limit switch check and homing succeed \\ \hline
-IDLE & SCANNING & scheduled inspection time reached and solar window open \\ \hline
-IDLE & CLEANING & pending cleaning queue, with water available, solar window open, baseline temperature at most 60\,\textdegree{}C, and fewer than 3 attempts \\ \hline
-IDLE & SYNCING & pending configuration \\ \hline
-SCANNING & ANALYZING & scan finished \\ \hline
-SCANNING & ERROR\_HALT & homing fails \\ \hline
-ANALYZING & CLEANING & hotspots confirmed \\ \hline
-ANALYZING & SYNCING & no hotspots, or inspection aborted \\ \hline
-CLEANING & WAITING\_\allowbreak VERIFICATION & at least one point was sprayed \\ \hline
-CLEANING & SYNCING & queue empty, or all points refused \\ \hline
-CLEANING & ERROR\_HALT & homing fails \\ \hline
-WAITING\_\allowbreak VERIFICATION & VERIFYING & 30 minutes elapsed and solar window open \\ \hline
-VERIFYING & IDLE & at least one point can be cleaned again \\ \hline
-VERIFYING & SYNCING & all points resolved or unresolved \\ \hline
-SYNCING & IDLE & always \\ \hline
-ERROR\_HALT & IDLE & remote reset \\
-\end{longtable}}
+\textbf{BOOT\_INIT.} On startup, the firmware forces the water pump output low as a safe-boot interlock, connects to Wi-Fi, synchronizes the wall clock via SNTP, and identifies itself to the backend using its MAC address to obtain a cryptographic device token. It then loads installation parameters (panel dimensions, inter-panel spacing, solar threshold, and inspection interval) from non-volatile storage (NVS), restores any pending cleaning queue or post-cleaning cooldown conservatively without reactivating the pump, verifies the normally closed limit switches, and homes the carriage to $X = 0$. Any limit or homing failure transitions the FSM to \texttt{ERROR\_HALT}; otherwise, it resumes in \texttt{WAITING\_VERIFICATION} if a cooldown is pending, or enters \texttt{IDLE}.
 
-\textbf{BOOT\_INIT.} At start-up, the device identifies itself to the cloud with the MAC address of its microcontroller, rreceives a cryptographic device token, and loads its installation parameters, such as panel length, gap between panels, and solar threshold. It then checks the limit switches and homes the carriage. If this fails, the device goes to ERROR\_HALT; otherwise, it goes to IDLE.
+\textbf{IDLE.} With the carriage parked outside the active panel area, the firmware evaluates pending tasks in priority order: applying a pending configuration update (\texttt{SYNCING}), resuming a pending cleaning queue (\texttt{CLEANING}), or starting a scheduled inspection (\texttt{SCANNING}). Both scheduled inspections and pending cleaning retries require an open solar window (Section~\ref{subsec:solar_window}); cleaning additionally requires available water, a panel baseline temperature of at most $60\,^\circ\mathrm{C}$, and fewer than three effective spray attempts---allowing automatic resumption after reservoir refilling.
 
-\textbf{IDLE.} The carriage stays in the parking zone, and the firmware checks, in order of priority: a pending configuration, a pending cleaning queue, and the time of the next scheduled inspection. A pending queue is only resumed when there is water, the solar window is open, the baseline temperature is at most 60\,\textdegree{}C, and fewer than three cleaning attempts were made. This also makes the device resume the cleanings automatically after the reservoir is refilled. A scheduled inspection only starts when the solar window is open.
+\textbf{SCANNING.} After homing, the carriage traverses each panel in the string in fixed $2\text{ cm}$ steps, pausing $250\text{ ms}$ per step to capture a $32 \times 24$ thermal frame from the MLX90640 and instantaneous voltage, current, and power from the INA219 sensor mapped to the active panel (assigned distinct I2C addresses \texttt{0x40}--\texttt{0x42} per panel). If an INA219 sensor is absent or unresponsive on the bus, electrical fields are emitted as \texttt{null} without interrupting the thermal scan. Because the camera's calibrated optical window covers $W_{fov} = 5\text{ cm}$ along the rail, the $2\text{ cm}$ step ensures a $60\%$ overlap between consecutive frames with no blind spots. When crossing an inter-panel gap, the carriage translates continuously without capturing frames or transmitting telemetry.
 
-The solar window uses the location and orientation recorded by the app during installation: latitude, longitude, and elevation of the site, and the azimuth and tilt angle of the panel. With these values, the firmware calculates the solar zenith and azimuth angles with the Solar Position Algorithm (SPA) by Reda and Andreas \cite{Reda04}. The result is a unit vector $\vec{v}_{sun}$ that points from the panel to the sun. The panel orientation defines the unit vector $\hat{n}_{panel}$, normal to the panel surface. The angle $\theta$ between these vectors is the solar incidence angle, shown in Figure~\ref{fig:incidence}, and its cosine is used as an incidence score:
+\textbf{ANALYZING.} If the backend rejects panel telemetry, the inspection is aborted (or queued for abort notification if offline). Otherwise, the firmware computes the baseline temperature $T_{baseline}$ of each panel as the median of all valid pixels in its scan sequence; the median is preferred over the arithmetic mean because it is unaffected by localized high-temperature outliers. A pixel with temperature $T_{pixel}$ is flagged as a hotspot candidate when
+
+\begin{equation}\label{eq:hotspot}
+T_{pixel} \geq T_{baseline} + 8\,^\circ\mathrm{C}.
+\end{equation}
+
+\noindent To reject transient sensor noise and specular glass reflections, each candidate column $c \in [0, 31]$ captured at carriage position $X_{carriage}$ is projected to its global rail coordinate $X_{global} = X_{carriage} + (c / 32)\,W_{fov}$. A hotspot is confirmed only when valid candidates appear on the same image row in at least two consecutive acquisitions with matching $X_{global}$ within a $0.8\text{ cm}$ spatial tolerance. Confirmed hotspots are sorted by ascending $X_{global}$ and persisted in the NVS cleaning queue. If no hotspots are confirmed, the next inspection is scheduled and the FSM transitions to \texttt{SYNCING}.
+
+\textbf{CLEANING.} The firmware processes queued hotspots sequentially. Before each actuation, four local interlocks are enforced: (i)~the target coordinate must lie inside an active panel rather than inside an inter-panel gap ($X \notin [p\,L_{panel} + (p-1)\,S_{gap},\, p\,(L_{panel} + S_{gap})]$ for the gap between panels $p$ and $p+1$, given panel length $L_{panel}$ and gap width $S_{gap}$); (ii)~$T_{baseline} \leq 60\,^\circ\mathrm{C}$ to prevent thermal shock on hot glass; (iii)~the binary capacitive sensor must report water available; and (iv)~the anomaly must have fewer than three effective spray attempts. If any interlock fails, actuation is refused without consuming an attempt and the refusal reason (e.g., \texttt{target\_in\_gap}, \texttt{insufficient\_water}, or \texttt{thermal\_shock\_risk}) is logged. Otherwise, the carriage moves to $X_{global}$, the tilt servo positions the nozzle, and the relay activates the pump for $2\text{ s}$ while polling the water sensor every $100\text{ ms}$; mid-spray water depletion immediately halts the pump, marks the operation \texttt{failed}, and consumes one attempt.
+
+\textbf{WAITING\_VERIFICATION.} If at least one hotspot was sprayed during \texttt{CLEANING}, the firmware enters a mandatory $30\text{-minute}$ cooldown after the final spray to allow water evaporation and thermal stabilization. Once the cooldown has elapsed and the solar window is open, the FSM transitions to \texttt{VERIFYING}.
+
+\textbf{VERIFYING.} The carriage moves individually to each cleaned coordinate and performs localized thermal verification scans. Using the corresponding panel's baseline, each anomaly is classified as \texttt{resolved}, \texttt{unresolved}, or \texttt{pending\_evaluation}. If an interrupted wash still has remaining attempts (or a verification reading was inconclusive), the FSM returns to \texttt{IDLE} to retry once safe conditions return; otherwise, it proceeds to \texttt{SYNCING}.
+
+\textbf{SYNCING.} Pending cloud configurations are applied and acknowledged, buffered telemetry is flushed to the backend, and completed SD card backups are purged. Upon completion, the FSM returns to \texttt{IDLE}.
+
+\textbf{ERROR\_HALT.} This state acts as a latched fail-safe mode triggered by critical hardware or recovery faults: limit-switch check failure, homing failure, unrecoverable MLX90640 I2C camera failure across three consecutive scan positions, or a boot crash-loop during cleaning. Upon entering \texttt{ERROR\_HALT}, the firmware immediately shuts off the pump and disables the stepper driver to prevent mechanical or electrical damage, while continuing periodic heartbeats so the backend and mobile app alert operators with the fault cause. Because automatic retries after a physical fault are unsafe, the system never leaves \texttt{ERROR\_HALT} on its own. After physical maintenance, a manual power-cycle is preferred so the device restarts \texttt{BOOT\_INIT}, reinitializes all buses, and re-runs the limit-switch and homing self-checks; alternatively, for transient faults, an operator can send a remote reset from the app to clear transient state, return the carriage to $X = 0$, and transition directly to \texttt{IDLE}.
+
+\subsubsection{Solar Window Calculation}
+\label{subsec:solar_window}
+
+Scheduled inspections (\texttt{IDLE}) and post-cleaning verifications (\texttt{WAITING\_VERIFICATION}) are gated by a solar window computed locally on the ESP32 from the site's geographic coordinates (latitude, longitude, and elevation), the panel orientation (azimuth and tilt) recorded during installation, and the SNTP-synchronized UTC timestamp. Grounded in standard solar position models~\cite{Reda08}, the firmware implements the lightweight NOAA trigonometric approximation: from the fractional year angle, it calculates the equation of time, solar declination, and true solar hour angle to derive the sun's elevation and azimuth angles.
+
+Combining the solar position with the panel orientation defines the unit vector pointing toward the sun, $\vec{v}_{sun}$, and the unit vector normal to the panel surface, $\hat{n}_{panel}$. As shown in Figure~\ref{fig:incidence}, the cosine of the incidence angle $\theta$ between these two vectors yields the solar incidence score:
 
 \begin{equation}\label{eq:incidence}
 S_{incidence} = \vec{v}_{sun} \cdot \hat{n}_{panel} = \cos\theta.
 \end{equation}
 
-\noindent A score close to 1 means that sunlight hits the panel almost perpendicularly. Low scores happen when the sun is low or behind the panel, which are also the moments when nearby structures, such as parapets or antennas, project long shadows on the module. The solar window is open only when $S_{incidence} \geq S_{threshold}$, so the geolocation is used to choose the best moment for the thermal measurement, under direct irradiance and without false positives caused by structural shadows.
+\noindent Scores approaching $1$ indicate near-perpendicular direct irradiance, whereas low solar elevation angles correspond to periods when nearby structures (such as parapets or antennas) cast long shadows over the array. The firmware opens the solar window only when the computed solar elevation meets the module's configured minimum threshold (and never assumes a valid window if the clock is unsynchronized), ensuring thermal measurements occur under direct irradiance and mitigating false positives from predictable structural shading.
 
-\textbf{SCANNING.} The carriage moves back to the zero limit switch and then advances in 2 cm steps. At each step, it stops for 250 ms, reads a $32 \times 24$ thermal frame, and samples the voltage and current of the panel. Since the effective acquisition window of the camera covers 5 cm along the rail, the 2 cm step gives a 60\% overlap between consecutive frames and no blind spots. The data of each panel is sent to the backend during the scan.
-
-\textbf{ANALYZING.} If the backend rejected the data of any panel, the inspection is aborted, or the abort is saved to be sent when the network returns. Otherwise, the firmware looks for hotspots. For each frame, it calculates the baseline temperature $T_{baseline}$ as the median of all valid pixels. The median was chosen instead of the mean because it is not pulled up by the hotspot itself. A zone is a hotspot candidate when
-
-\begin{equation}\label{eq:hotspot}
-T_{zone} \geq T_{baseline} + 8\,^\circ\mathrm{C}.
-\end{equation}
-
-\noindent A candidate is confirmed only when it appears in the same column of the frame in two consecutive steps, which filters short reflections of the sun on the glass. Each confirmed hotspot is added to the cleaning queue, kept in non-volatile memory, with its global X coordinate along the string. If no hotspot is found, the next inspection is scheduled.
-
-\textbf{CLEANING.} The firmware processes the cleaning queue point by point. Before each point, it checks four conditions: the target must not be inside the gap between two panels, that is, $X \notin [L_{panel},\, L_{panel} + S_{gap}]$, where $L_{panel}$ is the panel length and $S_{gap}$ is the gap width; the baseline temperature must not exceed 60\,\textdegree{}C, to avoid thermal shock on hot glass; the level sensor must report water available; and the point must not have reached the limit of cleaning attempts. If a check fails, the point is refused and the reason is recorded. Otherwise, the carriage moves to the target, tthe servo sweeps the nozzle from $-60^\circ$ to $0^\circ$ over 4 seconds, and the relay turns the pump on for 3 to 5 seconds. Each cleaning goes through the states in progress, completed, or failed.
-
-\textbf{WAITING\_VERIFICATION and VERIFYING.} After at least one point is sprayed, the firmware waits 30 minutes for the panel temperature to stabilize and for the solar window to be open again, and then scans the cleaned points. The result of each anomaly is resolved, unresolved, or pending evaluation. If any point can still be cleaned again, the FSM returns to IDLE, where the pending queue is resumed; when all points are resolved or unresolved, the results are synchronized.
-
-\textbf{SYNCING.} The firmware applies any pending configuration received from the cloud, sends the pending data, and deletes the backup kept on the SD card. If the configuration fails, it is tried again later. The FSM then returns to IDLE.
-
-\textbf{ERROR\_HALT.} After a homing or limit switch failure, the pump is turned off and the motor is disabled. The device keeps reporting its state to the backend and only leaves this state through a remote reset sent from the app. The same remote reset can be sent in almost any state: it turns the pump off, frees the memory, moves the carriage to $X = 0$, and returns to IDLE.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.75\linewidth]{images/solar_incidence.png}
+\caption{\small{Solar incidence geometry between the sun vector $\vec{v}_{sun}$ and the panel surface normal $\hat{n}_{panel}$.}}
+\label{fig:incidence}
+\end{figure}
 
 \subsubsection{Implementation}
 \label{subsec:fw_impl}
 
-The firmware was written in C++ for the ESP32, using the PlatformIO build system. FreeRTOS tasks run on the two cores of the processor, separating sensor capture and motion control from network communication, so a slow connection never delays the carriage. The device claims its identity through the \url{/api/v1/devices/claim} endpoint, receives a \texttt{device\_token}, stores the parameters in the non-volatile storage (NVS) of the ESP32, and confirms them with a \texttt{configuration/ack} message. Telemetry is sent over Wi-Fi as encrypted JSON payloads, and a cleaning refused inside a gap is recorded with the \texttt{target\_in\_gap} flag.
+The firmware is written in C++17 using PlatformIO for the ESP32~\cite{EspressifESP32}. Execution runs in a cooperative main task whose stack was expanded to $16\text{ KB}$ to accommodate simultaneous I2C sensor acquisition and HTTP/JSON serialization without stack overflow. To overcome the ESP32's limited internal RAM (discussed in Section~\ref{sec:desafios}), four memory-management techniques were implemented: (i)~raw frames are transmitted in small batches of three acquisitions per HTTP request and freed immediately upon acknowledgment; (ii)~frames retained during per-panel analysis are quantized from 32-bit floats to 16-bit signed integers at $0.1\,^\circ\mathrm{C}$ resolution, halving RAM usage from $3{,}072$ to $1{,}536\text{ bytes}$ per frame; (iii)~the baseline median is computed in $O(1)$ memory via a discrete $1{,}400$-bin histogram spanning $-20\,^\circ\mathrm{C}$ to $120\,^\circ\mathrm{C}$ ($0.1\,^\circ\mathrm{C}$ steps); and (iv)~per-panel buffers are freed as soon as each panel's result is accepted by the backend.
+
+Persistent operational state---including credentials, active configuration, and the cleaning queue---is stored in ESP32 NVS Flash, while raw scan backups are written to an external MicroSD card over SPI and purged upon synchronization. Cloud communication runs over Wi-Fi using authenticated REST/JSON requests: after pairing via device claim to obtain a Bearer \texttt{device\_token}, the firmware acknowledges applied configuration versions and transmits heartbeats, telemetry batches, and cleaning events. Once a valid configuration is persisted in NVS, the device operates autonomously during temporary Wi-Fi outages using its local schedule and safety interlocks, periodically attempting reconnection to synchronize pending data; conversely, without a valid configuration or synchronized clock, inspections and cleanings remain safely blocked.
 
 \subsection{Cloud Backend (API)}
 \label{subsec:backend}
@@ -92,42 +75,85 @@ The firmware was written in C++ for the ESP32, using the PlatformIO build system
 \subsubsection{Design}
 \label{subsec:api_design}
 
-The backend follows clean architecture principles and is organized in four modules, shown in Figure~\ref{fig:backend}:
+The backend is structured as a modular monolith, isolating HTTP routing, business rules, and persistence across four core domains, as illustrated in Figure~\ref{fig:backend}:
 
 \begin{compactitem}
-\item \textbf{Authentication and sessions:} cryptographic token-based authentication for devices and users, with role-based access control, separating System Administrators, Company Managers, Maintenance Technicians, and Clients.
-\item \textbf{Device and telemetry:} receives device claims and telemetry, manages the life cycle of each inspection, from its start to its finalization, and evaluates maintenance alerts.
-\item \textbf{Panel geometry:} converts a global position along the string into the panel index $i$ and the local position on that panel, $X_{local} = X_{global} - i\,(L_{panel} + S_{gap})$.
-\item \textbf{Persistence:} keeps the relations between companies, users, modules, thermal frames, and cleaning logs.
+\item \textbf{Authentication and multi-tenant RBAC:} enforces company-level tenant isolation and role-based access control across four roles (System Administrator, Company Manager, Maintenance Technician, and Client). User sessions use short-lived JWT access tokens ($15\text{ min}$) paired with rotating opaque refresh tokens ($30\text{ days}$, stored as SHA-256 hashes), \texttt{bcrypt} password hashing, and mandatory password change on first login or administrative reset. Embedded devices authenticate separately via per-device Bearer tokens issued at claim.
+\item \textbf{Device and inspection lifecycle:} ingests device heartbeats, raw telemetry batches, per-panel thermal results, inspection finalizations, and cleaning logs. All ingestion endpoints enforce strict idempotency via device-generated UUIDs (\texttt{source\_event\_id}): identical retries return \texttt{200 OK} without duplicating records, while conflicting payloads return \texttt{409 Conflict}. The module also tracks configuration versions separately from device-acknowledged versions, generates unresolved-anomaly alerts, and dispatches operational and interval-change email notifications via an SMTP mailer service.
+\item \textbf{Multi-panel geometry:} maps any global rail coordinate $X_{global}$ to its 1-indexed panel $p$ and local offset $X_{local} = X_{global} - (p - 1)\,(L_{panel} + S_{gap})$, validating boundaries and inter-panel gaps consistently with the firmware.
+\item \textbf{Persistence:} maintains normalized relational entities for companies, users, module access grants, inspections, individual measurements, thermal frames, confirmed anomalies, cleaning operations, interval change logs, and device state logs.
 \end{compactitem}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{images/backend_architecture.png}
+\caption{\small{Modular architecture of the ThermoScan cloud backend and its interfaces with the field device and mobile application.}}
+\label{fig:backend}
+\end{figure}
 
 \subsubsection{Implementation}
 \label{subsec:api_impl}
 
-The backend was written in Go, with the Chi router for the HTTP endpoints, such as \url{/api/v1/inspections/:id/finalize}, and the pgx driver to access a Postgres database. SQLC generates type-safe code from the SQL queries, which avoids errors in the persistence layer. The services are deployed with Docker Compose.
+The API is implemented in Go~\cite{GolangDoc} using the Chi router to expose versioned REST/JSON endpoints under \texttt{/api/v1} for user administration, module management, and embedded device integration. Table~\ref{tab:api_routes} summarizes the core device-integration endpoints used by the ESP32 firmware. Database access uses PostgreSQL with the \texttt{pgx/v5} connection pool and \texttt{sqlc}, which generates type-safe Go code directly from explicit SQL queries without an ORM. Both the API server and PostgreSQL run as containerized services deployed via Docker Compose.
 
-\subsection{App}
+\begin{table}[!htb]
+\caption{\small{Core REST endpoints for ESP32 device integration under \texttt{/api/v1/devices}.}}
+\centering
+\small
+\setlength{\extrarowheight}{2pt}
+\begin{tabularx}{\textwidth}{l|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}X}
+\hline
+\textbf{Method} & \textbf{Endpoint (relative to \texttt{/devices})} & \textbf{Purpose} \\
+\hline
+\texttt{POST} & \url{/claim} & Pairs device by MAC address and issues a Bearer \texttt{device\_token}. \\ \hline
+\texttt{GET/POST} & \url{/{id}/configuration} \newline \url{/{id}/configuration/ack} & Fetches target parameters and acknowledges the version applied in NVS. \\ \hline
+\texttt{POST} & \url{/{id}/ping} & Reports FSM state, water availability, and sensor status heartbeats. \\ \hline
+\texttt{POST} & \url{/{id}/telemetry} & Idempotent ingestion of raw thermal and electrical batches. \\ \hline
+\texttt{POST} & \url{/{id}/inspections/{eid}/panels/{p}/result} \newline \url{/{id}/inspections/{eid}/finalize} & Persists per-panel baselines, confirmed anomalies, and inspection closure. \\ \hline
+\texttt{POST} & \url{/{id}/cleanings} & Records spray actuations, interlock/gap refusals, and verification outcomes. \\
+\hline
+\end{tabularx}
+\label{tab:api_routes}
+\end{table}
+
+\subsection{Mobile Application}
 \label{subsec:app}
 
 \subsubsection{Design}
 \label{subsec:app_design}
 
-The app is the control panel of technicians, managers, and clients. Its main screens are:
+The mobile application serves as a unified, role-aware interface for installation, administration, and operational monitoring:
 
 \begin{compactitem}
-\item \textbf{Module details (SCR-10):} module status, live electrical power and its history, current operating mode, water availability, and handshake status.
-\item \textbf{Thermal map (SCR-11):} joins the thermal frames of a scan into a single false-color map of the whole panel, from dark blue (cold) through cyan, yellow, and orange to deep red (hot). The user can touch the map to read the temperature of each cell.
-\item \textbf{Cleaning and maintenance history (SCR-12):} each cleaning event, with water status, temperature before and after cleaning, and the verification result.
+\item \textbf{Guided installation wizard:} allows Technicians to register a new module in six steps---binding its MAC address (with QR scanning), acquiring site coordinates via GPS, capturing panel azimuth and tilt with the smartphone's magnetometer and accelerometer (with manual override and source tracking), configuring array geometry with a live blueprint, minimum solar angle, and inspection schedule, optionally assigning Client access, and reviewing before activation (Figure~\ref{fig:app_wizard}).
+\item \textbf{Module details and multi-panel thermal view:} displays live operating state from the firmware FSM, binary water availability, electrical power summary from the INA219 (cleanly displaying \texttt{N/A} when a sensor reading is absent), and a multi-panel thermal panorama. Rather than blending frames into a synthetic image, each $32 \times 24$ thermal frame is rendered at its physical $X$ position with visual dividers for inter-panel gaps, per-panel scope filtering, and exclusive warning markers for firmware-confirmed hotspots.
+\item \textbf{Operational history, alerts, and reporting:} provides hierarchical inspection history (array $\rightarrow$ inspection $\rightarrow$ individual panels), cleaning logs (including attempt counts, gap refusals, and verification outcomes), firmware state transition logs, an unresolved alerts feed, and on-device PDF report export for thermal and electrical measurements (Figure~\ref{fig:app_pdf}).
+\item \textbf{Role-based administration and remote recovery:} exposes tailored workflows per role---System Administrators provision companies and initial Managers; Managers administer company users, Technician module permissions, and Client assignments; authorized users update inspection intervals (recorded in an audit log) and Clients manage per-module operational email preferences. For commissioning and bench validation, authorized operators can also trigger manual scans, localized point readings, or washes, as well as issue a remote reset command to recover a device from transient faults.
 \end{compactitem}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\linewidth]{images/app_installation_wizard.png}
+\caption{\small{Guided installation wizard screens in the mobile application: (a)~real-time surface azimuth and tilt capture via smartphone sensors, (b)~interactive multi-panel array blueprint ($56.0\text{ cm}$ total travel), and (c)~minimum solar elevation, inspection frequency, and reservoir settings.}}
+\label{fig:app_wizard}
+\end{figure}
 
 \subsubsection{Implementation}
 \label{subsec:app_impl}
 
-The app was built with Flutter, which generates Android and iOS versions from the same Dart code. Riverpod manages the state of the screens, Dio handles the communication with the backend, and GoRouter handles the navigation. Figure~\ref{fig:app} shows the result of the development: the app screens running with data from the prototype.
+The application is built with Flutter and Dart~\cite{FlutterDev} to target Android and iOS from a single codebase. Riverpod manages reactive screen state, Dio handles REST communication with automatic Bearer token injection and transparent refresh-token rotation on \texttt{401} responses, GoRouter enforces authentication and role-based route guards, and \texttt{flutter\_secure\_storage} protects session tokens on the device. Figure~\ref{fig:app} presents the main operational screens running with data acquired from the prototype.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=\linewidth]{app_ui_screens.png}
-\caption{\small{App screens: module details, thermal map, and cleaning history.}}
+\includegraphics[width=0.92\linewidth]{images/app_ui_screens.png}
+\caption{\small{ThermoScan mobile application screens: (a)~module overview with live routine status and solar window, (b)~multi-panel thermal map with confirmed hotspots, and (c)~cleaning history.}}
 \label{fig:app}
 \end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.68\linewidth]{images/app_pdf_report.png}
+\caption{\small{Example of a radiometric and electrical inspection report exported directly as a PDF by the ThermoScan mobile application.}}
+\label{fig:app_pdf}
+\end{figure}
+\FloatBarrier

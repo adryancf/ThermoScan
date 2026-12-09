@@ -1,0 +1,52 @@
+\begin{thebibliography}{10}
+
+\bibitem{Tsanakas16}
+John~A. Tsanakas, Guillaume Vannier, Karine Plissonnier, and Jean-Paul Dumas.
+\newblock Fault diagnosis and classification for photovoltaic modules through aerial infrared thermography: A review.
+\newblock {\em Renewable and Sustainable Energy Reviews}, 62:808--825, 2016.
+
+\bibitem{NR35}
+{Ministério do Trabalho e Emprego}.
+\newblock {NR-35} -- trabalho em altura, 2012.
+\newblock Norma Regulamentadora n. 35.
+
+\bibitem{IEC62446-3}
+{International Electrotechnical Commission (IEC)}.
+\newblock {IEC TS 62446-3}: Photovoltaic ({PV}) systems -- requirements for testing, documentation and maintenance -- part 3: Photovoltaic modules and plants -- outdoor infrared thermography, 2017.
+
+\bibitem{Reda08}
+Ibrahim Reda and Afshin Andreas.
+\newblock Solar position algorithm for solar radiation applications.
+\newblock {\em Solar Energy}, 76(5):577--589, 2004.
+
+\bibitem{EspressifESP32}
+{Espressif Systems}.
+\newblock Esp32 series datasheet and technical reference manual, 2024.
+\newblock \url{https://www.espressif.com/en/products/socs/esp32}.
+
+\bibitem{MLX90640}
+{MLX90640 Technical Specification}.
+\newblock Mlx90640 32x24 ir array datasheet, 2020.
+\newblock \url{https://www.alldatasheet.com/datasheet-pdf/pdf/1132223/ETC2/MLX90640.html}.
+
+\bibitem{DRV8825ds}
+{Texas Instruments}.
+\newblock Drv8825 stepper motor controller ic -- datasheet.
+\newblock \url{https://www.ti.com/product/DRV8825}.
+
+\bibitem{INA219_Sensor}
+{INA219 Power Monitor Specification}.
+\newblock Ina219 zero-drift, bidirectional current/power monitor with i2c interface, 2015.
+\newblock \url{https://www.alldatasheet.com/datasheet-pdf/pdf/INA219.html}.
+
+\bibitem{GolangDoc}
+{The Go Authors}.
+\newblock The go programming language, 2026.
+\newblock \url{https://go.dev/}.
+
+\bibitem{FlutterDev}
+{Google LLC}.
+\newblock Flutter: Build apps for any screen, 2026.
+\newblock \url{https://flutter.dev/}.
+
+\end{thebibliography}

@@ -36,6 +36,12 @@
 \usepackage{amsmath} 
 \setlength{\emergencystretch}{3em}
 
+% Float placement tuning (avoid sparse single-figure pages)
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+
 % Hyperlinks configuration
 \usepackage[pdftex]{hyperref}
 \usepackage{color}

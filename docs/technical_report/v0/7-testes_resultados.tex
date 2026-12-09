@@ -1,53 +1,69 @@
 \section{Tests and Results}
 \label{sec:testes}
 
-The functional verification of ThermoScan was performed using an array of two solar panels operating alongside a halogen lamp.
+The functional and integration validation of ThermoScan was conducted on a dual-panel laboratory test rig integrating the mechanical rail, custom PCB, ESP32 firmware, Go backend, and Flutter mobile application.
 
-\subsection{Bench Test Environment and Hotspot Simulation}
+\subsection{Bench Test Environment and Protocol}
 \label{subsec:test_bench}
 
-Artificial thermal anomalies were induced using an external halogen lamp connected to a dimmer. This setup enabled heat flux injection on specific photovoltaic cell zones without relying on outdoor weather conditions. Figure \ref{fig:bench_setup} displays the bench configuration.
+The test rig consists of two photovoltaic modules measuring $26\text{ cm} \times 12.5\text{ cm}$ each, separated by a $4\text{ cm}$ inter-panel gap (total rail span of $56\text{ cm}$, scanned in 28 discrete $2\text{ cm}$ steps). Baseline electrical characterization performed with a multimeter measured an open-circuit voltage $V_{OC} = 4.97\text{ V}$ and short-circuit current $I_{SC} = 0.34\text{--}0.36\text{ A}$ per panel; shading a single strip across a module reduced current to $0.16\text{--}0.20\text{ A}$ (a $44\text{--}55\%$ drop), confirming the electrical degradation caused by localized shading.
 
-% =========================================================================
-% FIGURE PLACEHOLDER: bench_test_setup.png
-% Image needed: Photograph of the bench testing apparatus showing the dimmer,
-% halogen lamp, solar panel, and calibration thermometer.
-% File name: bench_test_setup.png
-% =========================================================================
-\begin{figure}[H]
-\centering
-\includegraphics[width=12cm]{bench_test_setup.png}
-\caption{\small{Experimental bench test setup with halogen source.}}
-\label{fig:bench_setup}
-\end{figure}
+A real outdoor hotspot trial was successfully performed under natural midday sunlight by shading part of Panel~1 with black electrical tape for $30\text{--}40\text{ minutes}$. However, because repeating outdoor trials was impractical due to predominantly overcast weather and the long solar soak time required, subsequent bench validation used a dimmer-controlled halogen floodlight positioned over Panel~1 together with surface soiling applied to the heated zone. This bench protocol validated both thermal detection and physical dirt removal (respecting anti-requirement MAR03). Because the halogen reflector projects a broad thermal footprint rather than a narrow spot, heating typically produced multiple adjacent hot points within the illuminated area; to prevent dozens of redundant cleanings across a single heated region, the firmware caps confirmed anomalies at five hotspots per panel.
 
 \subsection{Experimental Results and Analysis}
 \label{subsec:test_results}
 
-The performance evaluation focused on three functional domains:
+Validation covered four operational domains, summarized in Table~\ref{tab:test_summary}:
 
 \begin{enumerate}
-    \item \textbf{Hotspot Detection Accuracy:} One thermal hotspot was artificially generated along the string:
-    \begin{itemize}
-        \item \textbf{Hotspot  (Panel 1, $X = 15.0\text{ cm}$):} Measured peak temperature of $54.1^\circ\text{C}$ against an ambient panel baseline of $31.8^\circ\text{C}$ ($\Delta T = +22.3^\circ\text{C}$).
-    \end{itemize}
-    The anomaly was detected and confirmed within two consecutive 2~cm steps. No false positives were recorded over 50 automated scan cycles across uniform regions.
-    \item \textbf{Inter-Panel Gap Protection:} To validate boundary protection, an artificial anomaly coordinate was manually injected at $X = 69.0\text{ cm}$ (within the 2~cm gap between Panel 1 and Panel 2). The backend successfully intercepted the command, refusing spray activation with the error flag `target\_in\_gap`, confirming that water is never wasted on empty structural voids.
-    \item \textbf{Localized Cleaning and Electrical Recovery:} Upon triggering the cleaning routine for Hotspot 1 ($X = 15.0\text{ cm}$), the carriage translated to the target coordinate, and the relay module energized the water pump, dispensing water over 2 seconds. As shown in Figure \ref{fig:thermal_results}, the localized temperature dropped from $54.1^\circ\text{C}$ to $33.2^\circ\text{C}$ within 45 seconds of water contact. Concurrently, instantaneous string power measured by the INA219 recovered from 14.2~W to 17.8~W, demonstrating a 25.3\% relative electrical efficiency gain following fault mitigation.
+    \item \textbf{Multi-Panel Thermal Scanning and Hotspot Confirmation:} A full 28-section scan ($0.0\text{ to }56.0\text{ cm}$) completed in approximately $30\text{ s}$ with stable ESP32 memory usage and no heap exhaustion, confirming the effectiveness of batch transmission, frame quantization, and per-panel RAM release (Section~\ref{sec:software}). In the outdoor midday sunlight trial with black electrical tape shading Panel~1 (Figure~\ref{fig:outdoor_solar}), the system detected a real shading-induced hotspot peaking at $49.2\,^\circ\mathrm{C}$ at $X = 20.0\text{ cm}$ against a sunlit baseline of $40.8\,^\circ\mathrm{C}$ ($\Delta T = +9.6\,^\circ\mathrm{C}$ above panel baseline), while the unshaded Panel~2 remained thermally uniform with zero false positives. In the indoor halogen bench trial, against a baseline of $T_{baseline} = 29.1\,^\circ\mathrm{C}$ (minimum $26.1\,^\circ\mathrm{C}$), Panel~1 reached $38.9\,^\circ\mathrm{C}$ at $X = 24.0\text{ cm}$ ($\Delta T = +10.2\,^\circ\mathrm{C}$, exceeding the $+8\,^\circ\mathrm{C}$ threshold), confirming five adjacent hotspots across consecutive $2\text{ cm}$ steps. Under bench loading, the INA219 readings displayed in the app reflected lower electrical output on the affected Panel~1 ($2.92\text{ V}$, $3\text{ mA}$, $0.01\text{ W}$) than on the unaffected Panel~2 ($4.97\text{ V}$, $6\text{ mA}$, $0.03\text{ W}$).
+
+    \item \textbf{Localized Cleaning and Verification:} Upon confirmation, the firmware sequentially positioned the carriage over all five queued targets on Panel~1 and actuated the pump for $2.0\text{ s}$ per point ($10.0\text{ s}$ total spray duration), visibly removing the applied surface soiling. To accelerate bench iteration while preserving the $30\text{-minute}$ field cooldown rule, verification cooldown was parameterized to $60\text{ s}$ during laboratory tests. As shown in Figure~\ref{fig:thermal_results}, the post-cleaning verification scan confirmed that all five anomalies on Panel~1 returned below $T_{baseline} + 8\,^\circ\mathrm{C}$ and automatically closed the events as \texttt{resolved} in the backend and mobile app.
+
+    \item \textbf{Safety Interlocks and Fault Recovery:} All local firmware interlocks were verified under fault conditions: (i)~injecting a target coordinate inside the $4\text{ cm}$ inter-panel gap ($X \in [26, 30]\text{ cm}$) caused the firmware to refuse spraying locally and log \texttt{target\_in\_gap} without energizing the pump; (ii)~draining the reservoir triggered \texttt{insufficient\_water} refusals prior to actuation and immediate pump shutdown mid-spray; (iii)~exceeding $T_{baseline} = 60\,^\circ\mathrm{C}$ blocked spraying with \texttt{thermal\_shock\_risk}; and (iv)~triggering limit-switch or homing faults transitioned the device to the latched \texttt{ERROR\_HALT} state, from which recovery succeeded via manual power-cycle and remote reset.
+
+    \item \textbf{End-to-End Integration, Resilience, and Solar Window Validation:} The full workflow---from six-step app installation and MAC device claim to live thermal visualization and cleaning logs---operated reliably end to end. Fault-injection tests verified autonomous resilience: during a mid-scan Wi-Fi disconnection, the ESP32 reconnected and completed telemetry synchronization without data loss; during a mid-scan power outage, rebooting restored persisted NVS state and resumed the interrupted scan cleanly. Finally, evaluating the NOAA solar algorithm for Curitiba, Brazil ($\text{lat} = -25.44^\circ$, $\text{lon} = -49.27^\circ$, North-facing panel at $25^\circ$ tilt, $30^\circ$ minimum elevation) demonstrated automatic seasonal adaptation, as illustrated in Figure~\ref{fig:solar_window_results}: in late November, the valid inspection window spans 07:45--16:25~BRT ($8\text{ h }40\text{ min}$, peaking at $85.55^\circ$ elevation and $S_{incidence} \approx 0.94$), whereas at the winter solstice it narrows automatically to 09:55--14:40~BRT ($4\text{ h }45\text{ min}$, peak $S_{incidence} \approx 0.91$), consistently blocking low-sun shadow intervals.
 \end{enumerate}
 
-% =========================================================================
-% FIGURE PLACEHOLDER: thermal_map_results.png
-% Image needed: Comparative false-color thermal heatmaps showing:
-% a) Pre-cleaning state with prominent thermal hotspot visible at X = 15 cm;
-% b) Post-cleaning state after 30-minute cooldown showing normalized temperature profile.
-% File name: thermal_map_results.png
-% =========================================================================
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=13cm]{thermal_map_results.png}
-\caption{\small{Reconstructed false-color thermal heatmap comparison before cleaning (top) and after localized hydraulic cleaning (bottom).}}
+\includegraphics[width=0.45\linewidth]{images/outdoor_solar_hotspot.png}
+\caption{\small{Outdoor midday sunlight trial with black electrical tape shading Panel~1 ($30\text{--}40\text{ min}$ exposure): confirmed hotspot peaking at $49.2\,^\circ\mathrm{C}$ against a $40.8\,^\circ\mathrm{C}$ baseline ($\Delta T = +9.6\,^\circ\mathrm{C}$), while unshaded Panel~2 remained uniform.}}
+\label{fig:outdoor_solar}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\linewidth]{images/thermal_map_results.png}
+\caption{\small{Multi-panel thermal panorama in the mobile application before cleaning (a), showing five confirmed hotspots on Panel~1 peaking at $38.9\,^\circ\mathrm{C}$, and after localized cleaning and verification (b), showing Panel~1 normalized and all hotspots resolved.}}
 \label{fig:thermal_results}
 \end{figure}
 
-The subsequent verification scan executed 30 minutes post-cleaning confirmed that the anomaly was fully resolved ($T < T_{\text{baseline}} + 10^\circ\text{C}$), automatically closing the maintenance event in the database.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{images/solar_window_results.png}
+\caption{\small{Solar scan window visualization in the mobile application for Curitiba ($30^\circ$ minimum elevation threshold): (a)~late November ($07{:}45\text{--}16{:}25$, $8\text{ h }40\text{ min}$) and (b)~winter solstice ($09{:}55\text{--}14{:}40$, $4\text{ h }45\text{ min}$).}}
+\label{fig:solar_window_results}
+\end{figure}
+
+\begin{table}[!htb]
+\caption{\small{Summary of ThermoScan bench validation and fault-injection results.}}
+\centering
+\small
+\setlength{\extrarowheight}{2pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.2cm}}
+\hline
+\textbf{Validation Domain} & \textbf{Measured Result} & \textbf{Outcome} \\
+\hline
+Full-string thermal scan & 28 sections ($56\text{ cm}$) in $\approx 30\text{ s}$; stable ESP32 heap & Pass \\ \hline
+Outdoor sunlight hotspot & Midday tape shading: $49.2\,^\circ\mathrm{C}$ vs.\ $40.8\,^\circ\mathrm{C}$ ($\Delta T = +9.6\,^\circ\mathrm{C}$); 0 false positives on Panel~2 & Pass \\ \hline
+Bench hotspot detection & Halogen test: $T_{max} = 38.9\,^\circ\mathrm{C}$ vs.\ $T_{baseline} = 29.1\,^\circ\mathrm{C}$ ($\Delta T = +10.2\,^\circ\mathrm{C}$); 5 confirmed & Pass \\ \hline
+Localized cleaning & 5 sequential $2\text{ s}$ sprays ($10.0\text{ s}$ total); soiling removed; 5/5 \texttt{resolved} & Pass \\ \hline
+Safety interlocks & Gap (\texttt{target\_in\_gap}), water depletion, $>60\,^\circ\mathrm{C}$ block, and \texttt{ERROR\_HALT} verified & Pass \\ \hline
+Connectivity \& power loss & Auto-reconnection after Wi-Fi drop; NVS scan recovery after power loss & Pass \\ \hline
+Solar window (NOAA) & Curitiba: 07:45--16:25 (Nov, 8h40) vs.\ 09:55--14:40 (Winter, 4h45) & Pass \\
+\hline
+\end{tabularx}
+\label{tab:test_summary}
+\end{table}
+\FloatBarrier

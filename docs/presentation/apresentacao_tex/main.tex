@@ -1,0 +1,836 @@
+% ThermoScan - final presentation
+% Integration Workshop 3 (ELEX22 / IF66J) - UTFPR - 2026/2
+% Compile with: latexmk -lualatex thermoscan.tex
+%
+% Written for a mixed audience (other engineering majors): at most two lines
+% of text per slide, no part numbers or protocol names on screen. Details for
+% the presenter are in each slide's \note{...}. To see them, uncomment one:
+%   \setbeameroption{show notes on second screen=right}
+%   \setbeameroption{show only notes}
+\documentclass[aspectratio=169,11pt,c]{beamer}
+
+\usetheme{moloch}
+\molochset{
+  sectionpage=none,
+  progressbar=frametitle,
+  numbering=fraction,
+}
+
+\usepackage{fontspec}
+\setsansfont{Fira Sans}[
+  UprightFont=* Light, BoldFont=* Medium, ItalicFont=* Light Italic,
+  BoldItalicFont=* Medium Italic]
+\setmonofont{Fira Mono}
+\usepackage{unicode-math}
+\setmathfont{Fira Math}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, shapes.geometric}
+
+\graphicspath{{img/}}
+
+% ---------- colors -------------------------------------------------------
+\definecolor{ink}{HTML}{23373B}
+\definecolor{hot}{HTML}{C8102E}
+\definecolor{warm}{HTML}{EB811B}
+\definecolor{cool}{HTML}{1F6F8B}
+\definecolor{ok}{HTML}{2E7D4F}
+\definecolor{mute}{HTML}{7A8587}
+\definecolor{paper}{HTML}{F3F4F4}
+\setbeamercolor{alerted text}{fg=hot}
+
+% ---------- helpers ------------------------------------------------------
+\newcommand{\muted}[1]{{\color{mute}#1}}
+
+% The one caption a slide is allowed: at most two lines.
+\newcommand{\say}[1]{\par\vspace{6mm}
+  {\centering\begin{minipage}{0.86\linewidth}\centering #1\end{minipage}\par}}
+
+% Big number with a small label under it.
+\newcommand{\stat}[3][ink]{%
+  \begin{tikzpicture}
+    \node[align=center, text width=3.4cm, inner sep=0] (v)
+      {{\color{#1}\fontsize{22}{24}\selectfont #2}};
+    \node[below=1mm of v, align=center, text width=3.4cm, font=\scriptsize, color=mute] {#3};
+  \end{tikzpicture}}
+
+\newcommand{\okmark}{\tikz[baseline=-0.3ex]\draw[ok, line width=1.3pt, line cap=round, line join=round]
+  (0,0) -- (0.09,-0.09) -- (0.26,0.12);}
+
+% Section divider with a bridging sentence; it is a numbered slide.
+\newcommand{\partframe}[3]{%
+  \section{#2}
+  \begin{frame}
+    \leavevmode{\color{mute}\small #1}\\[2pt]
+    {\usebeamerfont{section title}\usebeamercolor[fg]{section title}\Large #2}\\[-4pt]
+    {\color{warm}\rule{\linewidth}{0.6pt}}\\[6pt]
+    \begin{minipage}{0.8\linewidth}\raggedright #3\end{minipage}
+  \end{frame}}
+
+\tikzset{
+  box/.style={draw=ink, rounded corners=2pt, line width=0.5pt, align=center,
+              inner sep=4pt, font=\footnotesize, fill=white},
+  soft/.style={box, draw=mute, fill=paper},
+  hotbox/.style={box, draw=hot, fill=hot!8},
+  okbox/.style={box, draw=ok, fill=ok!8},
+  tag/.style={box, draw=mute, fill=paper, rounded corners=6pt, inner sep=3pt,
+              font=\scriptsize},
+  co/.style={draw=ink, fill=white, rounded corners=2pt, font=\scriptsize,
+             inner sep=2.5pt, align=center},
+  modtag/.style={draw=cool, fill=white, fill opacity=0.9, text opacity=1,
+                 rounded corners=2pt, font=\scriptsize, inner sep=2pt, align=center},
+  arr/.style={-{Stealth[length=5pt]}, line width=0.6pt, color=ink},
+  lbl/.style={font=\scriptsize, color=mute},
+  dec/.style={diamond, draw=ink, fill=white, aspect=1.9, inner sep=1pt,
+              font=\scriptsize, align=center},
+}
+
+% Callout on a photo: \co{(target px)}{(label px)}{text}
+\newcommand{\co}[3]{%
+  \draw[hot, line width=0.7pt] #1 -- #2;
+  \fill[hot] #1 circle (1.8pt);
+  \node[co] at #2 {#3};}
+% Same, with the label anchored on side #3 (for labels outside the photo).
+\newcommand{\bl}[4]{%
+  \draw[hot, line width=0.7pt] #1 -- #2;
+  \fill[hot] #1 circle (1.8pt);
+  \node[co, anchor=#3] at #2 {#4};}
+
+% Image #1 at width #2 (cm); its crop starts at pixel (#3,#4) of the original
+% and is #5 pixels wide. Inside, coordinates are pixels of the original image.
+\newenvironment{photo}[5]{%
+  \begin{tikzpicture}
+    \node[anchor=north west, inner sep=0] at (0,0) {\includegraphics[width=#2cm]{#1}};
+    \pgfmathsetmacro{\u}{#2/#5}
+    \begin{scope}[x=\u cm, y=-\u cm, shift={(-#3,-#4)}]}
+  {\end{scope}\end{tikzpicture}}
+
+\title{ThermoScan}
+\subtitle{Autonomous hotspot detection and localized cleaning for photovoltaic panels}
+\author{Adryan C. Feres \and Alan Y. Tara \and Bruno B. Camargo \and Pedro H. de F. Neves \and Vitor K. Z. Yamada}
+\institute{Integration Workshop 3 (ELEX22 / IF66J) -- S71 \\ Computer Engineering -- UTFPR}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\setcounter{framenumber}{1}% slide numbers match PDF page numbers
+
+% =========================================================================
+\section{Context}
+% =========================================================================
+
+\begin{frame}{What a hotspot is}
+  \centering
+  \begin{tikzpicture}[scale=1.25, cell/.style={draw=ink, fill=cool!15, minimum width=11mm,
+                      minimum height=16mm, line width=0.5pt}]
+    \foreach \i in {0,...,5} \node[cell] (c\i) at (\i*1.3,0) {};
+    \node[cell, fill=hot!25, draw=hot, line width=1pt] at (2*1.3,0) {};
+    \fill[mute!70, opacity=0.85] (2*1.3-0.18,0.15) circle (0.16) (2*1.3+0.12,-0.2) circle (0.1);
+    \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5} \draw[line width=0.6pt] (c\i.east) -- (c\j.west);
+    \draw[arr] ($(c0.north west)+(0,0.3)$) -- node[above, lbl]{the same current flows through every cell}
+               ($(c5.north east)+(0,0.3)$);
+    \node[font=\footnotesize, color=hot, below=3pt of c2, align=center] {dirty cell\\heats up};
+    \foreach \i in {0,1,3,4,5} \node[lbl, below=3pt of c\i] {producing};
+  \end{tikzpicture}
+
+  \say{One shaded or dirty cell turns the others' power into \alert{heat}:\\
+       less energy, faster degradation, fire risk.}
+  \note{Cells are wired in series. A cell that gets less light cannot carry the
+    string current and starts dissipating power as heat instead of producing it.}
+\end{frame}
+
+\begin{frame}{How panels are inspected today}
+  \centering
+  \begin{tikzpicture}[node distance=6mm, t/.style={soft, minimum width=3.6cm,
+                      minimum height=1.7cm, font=\small}]
+    \node[t] (a) {\textbf{costly}\\\muted{\scriptsize technician and thermal camera}};
+    \node[t, right=of a] (b) {\textbf{risky access}\\\muted{\scriptsize rooftops, work at height}};
+    \node[t, right=of b] (d) {\textbf{dirt returns}\\\muted{\scriptsize between visits}};
+  \end{tikzpicture}
+
+  \say{Manual inspection finds hotspots, but rarely and at high cost.}
+  \note{A technician walks the site with a thermal camera. Expensive, needs work
+    at height, and dirt can come back the day after the visit. Measuring power
+    alone tells that output dropped, not where.}
+\end{frame}
+
+\begin{frame}{Our proposal}
+  \begin{columns}[c]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \begin{tikzpicture}[node distance=4mm and 7mm]
+        \node[box, font=\small] (s) {Scan};
+        \node[box, font=\small, right=of s] (d) {Detect};
+        \node[hotbox, font=\small, right=of d] (c) {Clean};
+        \node[box, font=\small, right=of c] (v) {Verify};
+        \draw[arr] (s) -- (d); \draw[arr] (d) -- (c); \draw[arr] (c) -- (v);
+        \draw[arr, mute] (d.north) to[out=110, in=70] node[above, lbl]{nothing found} (s.north);
+        \draw[arr, ok] (v.south) -- ++(0,-0.5) -| node[pos=0.25, below, font=\scriptsize, color=ok]{clean: report, wait for next inspection} (s.south);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \includegraphics[width=\linewidth]{prototype}
+    \end{column}
+  \end{columns}
+
+  \say{A carriage with a thermal camera and a water nozzle\\
+       runs this loop on its own.}
+  \note{It chooses when to inspect, looks for hot regions, washes only those,
+    checks again after the water dries, and reports everything to a phone app.}
+\end{frame}
+
+\begin{frame}{Three parts working together}
+  \centering
+  \includegraphics[width=0.84\linewidth]{architecture}
+
+  \say{The device decides everything on site.
+       The cloud keeps the history; the app shows it.}
+  \note{Field device: structure, sensors, motor, pump and the microcontroller.
+    It keeps working without internet. The cloud stores inspections and sends
+    alerts. The app is used to install and follow each panel.}
+\end{frame}
+
+\begin{frame}{What the design had to respect}
+  \centering
+  \begin{tikzpicture}[node distance=2mm, every node/.style={tag, minimum width=3.9cm, font=\small}]
+    \node[draw=none, fill=none, font=\small\bfseries] (m) {Mechanical};
+    \node[below=of m] (m1) {moves along the panels};
+    \node[below=of m1] (m2) {camera and nozzle together};
+    \node[below=of m2, draw=hot, fill=hot!6] (m3) {never touches the glass};
+    \node[draw=none, fill=none, font=\small\bfseries, right=0.8cm of m] (e) {Electronic};
+    \node[below=of e] (e1) {measures panel power};
+    \node[below=of e1] (e2) {pump isolated from logic};
+    \node[below=of e2] (e3) {end-of-rail safety stops};
+    \node[draw=none, fill=none, font=\small\bfseries, right=0.8cm of e] (s) {Software};
+    \node[below=of s] (s1) {inspect only in good sun};
+    \node[below=of s1] (s2) {confirm before cleaning};
+    \node[below=of s2] (s3) {check again after cleaning};
+  \end{tikzpicture}
+  \note{No brushes or wipers and no cooling system: cleaning is only a water
+    jet. The full requirement list is on the project blog.}
+\end{frame}
+
+% =========================================================================
+\partframe{Part 1}{Mechanical}{%
+  Carry a camera and a nozzle along the whole row of panels,
+  at a fixed distance from the glass, without touching it.}
+% =========================================================================
+
+\begin{frame}{The structure}
+  \centering
+  \begin{photo}{prototype}{7.4}{0}{0}{1195}
+    \co{(330,790)}{(-120,800)}{wooden base}
+    \co{(225,560)}{(-120,560)}{side plates}
+    \co{(150,300)}{(-120,300)}{motor}
+    \co{(610,230)}{(560,20)}{carriage}
+    \co{(720,203)}{(1000,40)}{aluminum rail}
+    \co{(985,212)}{(1320,240)}{water tank}
+    \co{(640,450)}{(1150,620)}{solar panels}
+  \end{photo}
+
+  \say{The real prototype: two small panels under a rail.}
+  \note{Wood base for stiffness and low cost; plastic side plates that don't
+    absorb water; three aluminum profiles, two holding the panels and one
+    used as the rail. A gutter under the panels drains the water.}
+\end{frame}
+
+\begin{frame}{The rail}
+  \centering
+  \begin{photo}{rail_photo}{12}{200}{1300}{4700}
+    \co{(461,1692)}{(461,1404)}{motor}
+    \co{(787,1895)}{(513,2162)}{end switch}
+    \co{(2550,1640)}{(2289,1404)}{drag chain\\\muted{guides cables and hose}}
+    \co{(4247,1744)}{(3725,1404)}{cable channel}
+    \co{(2811,1854)}{(3072,2162)}{aluminum rail}
+    \co{(1218,2031)}{(983,2658)}{carriage}
+    \co{(4795,1861)}{(4508,2162)}{belt tensioner}
+  \end{photo}
+
+  \say{A motor pulls the carriage with a belt. Switches at each end
+       tell where the rail starts and stops.}
+  \note{Stepper motor at one end, spring tensioner at the other, repeatable
+    to about 0.2 mm. A parking zone at the end keeps the carriage from shading
+    the panels.}
+\end{frame}
+
+\begin{frame}{The carriage}
+  \centering
+  \begin{photo}{carriage_photo}{7.0}{280}{80}{460}
+    \co{(455,125)}{(140,100)}{nozzle}
+    \co{(330,190)}{(140,190)}{drag chain}
+    \co{(445,245)}{(140,280)}{nozzle servo}
+    \co{(400,320)}{(140,370)}{wheels on rail}
+    \co{(620,200)}{(880,170)}{camera arm}
+    \co{(590,330)}{(880,300)}{thermal camera}
+    \co{(515,350)}{(880,420)}{camera servo}
+  \end{photo}
+
+  \say{Camera and nozzle ride together:
+       the spot that is seen is the spot that gets washed.}
+  \note{The camera sits about 14 cm above the glass and sees a 5 cm strip.
+    One servo aims the camera, the other tilts the nozzle. The carriage is 3D
+    printed in a plastic that tolerates sun and water.}
+\end{frame}
+
+\begin{frame}{The water system}
+  \centering
+  \begin{photo}{water_photo}{5.8}{1600}{300}{3900}
+    \co{(3773,1359)}{(6559,1359)}{hose to nozzle\\\muted{inside the drag chain}}
+    \co{(4386,2529)}{(6559,2529)}{water tank\\\muted{with pump, 2 L}}
+    \co{(4734,3211)}{(6559,3211)}{water level\\sensor}
+    \co{(2157,2111)}{(541,2111)}{gutter}
+    \co{(3160,3504)}{(541,3504)}{drain hose}
+  \end{photo}
+
+  \say{Tank, pump, hose, nozzle. The gutter takes the used water away.}
+  \note{A car windshield-washer tank and pump. The hose runs inside the drag
+    chain so it never kinks. Leaks at the joints were sealed with epoxy.}
+\end{frame}
+
+% =========================================================================
+\partframe{Part 2}{Electronic}{%
+  Three things move (motor, servos, pump); the board also senses
+  heat, panel power, water and the ends of the rail.}
+% =========================================================================
+
+\begin{frame}{How everything connects}
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape, font=\scriptsize,
+      mod/.style={inner sep=0, draw=mute, line width=0.4pt},
+      ml/.style={font=\scriptsize, color=ink}]
+    % column headings
+    \node[font=\small\bfseries, color=mute] at (-5.2, 1.85) {what it senses};
+    \node[font=\small\bfseries, color=mute] at ( 5.3, 2.85) {what it moves};
+    % microcontroller in the center
+    \node[mod, label={[ml]above:\textbf{microcontroller}}] (mcu) at (0,0)
+      {\includegraphics[height=3.0cm]{m_esp32}};
+    % inputs (left)
+    \node[box] (cam) at (-5.2, 1.1) {thermal camera};
+    \node[box] (lvl) at (-5.2, 0.4) {water sensor};
+    \node[box] (sw)  at (-5.2,-0.3) {end switches};
+    \foreach \n in {cam, lvl, sw} \draw[arr] (\n.east) -- (\n.east -| mcu.west);
+    \node[box] (sun) at (-5.2,-1.3) {solar panels};
+    \node[mod, label={[ml]below:power monitors}] (ina) at (-2.7,-1.3)
+      {\includegraphics[height=0.75cm]{m_ina}};
+    \draw[arr] (sun) -- (ina);
+    \draw[arr] (ina.east) -- (ina.east -| mcu.west);
+    \node[mod, label={[ml]above:SD card}] (sd) at (-2.7, 2.0)
+      {\includegraphics[height=0.75cm]{m_sd}};
+    \draw[arr, <->] (sd.south) |- ($(mcu.west)+(0,1.3)$);
+    % outputs (right)
+    \node[box] (srv) at (5.3, 2.0) {camera and\\nozzle servos};
+    \draw[arr] ($(mcu.east)+(0,1.3)$) -- ++(0.7,0) |- (srv.west);
+    \node[mod, label={[ml]above:transistor + relay}] (rel) at (2.8, 0.7)
+      {\includegraphics[height=1.0cm]{m_relay}};
+    \node[box] (pump) at (5.3, 0.7) {water pump};
+    \draw[arr] (rel.west -| mcu.east) -- (rel.west);
+    \draw[arr] (rel) -- (pump);
+    \node[mod, label={[ml]above:motor driver}] (drv) at (2.8,-0.9)
+      {\includegraphics[height=0.7cm]{m_driver}};
+    \node[box] (mot) at (5.3,-0.9) {motor};
+    \draw[arr] (drv.west -| mcu.east) -- (drv.west);
+    \draw[arr] (drv) -- (mot);
+    % power (bottom)
+    \node[mod, label={[ml]below:5\,V converter}] (buck) at (0,-2.75)
+      {\includegraphics[height=0.75cm]{m_buck}};
+    \node[box, fill=paper] (sup) at (-2.7,-2.75) {12\,V supply};
+    \draw[arr] (sup) -- (buck);
+    \draw[arr] (buck) -- (mcu);
+    \draw[arr] (sup.south) -- ++(0,-0.55) -| (drv.south);
+  \end{tikzpicture}
+
+  \say{Left: what the board senses. Right: what it moves.}
+  \note{Microcontroller: ESP32 (dual core, built-in Wi-Fi). Thermal camera:
+    MLX90640, 32x24 pixels, about 1.5 C accuracy. Water sensor: capacitive,
+    reads through the plastic wall of the tank, so it never touches the water
+    and does not corrode. The pump and the motor need more current than the
+    microcontroller can give, so a transistor + relay and a motor driver
+    (DRV8825) sit in between. The 5 V converter (LM2596) feeds the
+    microcontroller, sensors and servos from the 12 V supply.}
+\end{frame}
+
+\begin{frame}{The control board}
+  \centering
+  \begin{photo}{board_crop}{5.6}{60}{270}{740}
+    % labels sit outside the photo; only the lines and dots touch it
+    \bl{(440,465)}{(860,400)}{west}{microcontroller}
+    \bl{(662,522)}{(860,560)}{west}{power monitors}
+    \bl{(442,880)}{(860,880)}{west}{5\,V converter}
+    \bl{(140,407)}{(0,400)}{east}{SD card}
+    \bl{(272,482)}{(0,540)}{east}{transistor + relay}
+    \bl{(220,767)}{(0,767)}{east}{motor driver}
+    \bl{(172,945)}{(0,945)}{east}{12\,V input}
+  \end{photo}
+
+  \say{Drafted in KiCad, then soldered by hand on a single board.}
+  \note{Perfboard first drafted in KiCad; some parts moved during assembly to
+    fit the wiring. The motor driver runs at 1/16 microstep: smooth motion
+    without resonance, carriage repeatable to about 0.2 mm. One INA219 power
+    monitor per panel. The SD card keeps a backup of every scan until it is
+    sent to the cloud. Electronics was the largest share of the work:
+    98.6 h planned, 105 h worked.}
+\end{frame}
+
+\begin{frame}{Power: two separate supplies}
+  \centering
+  \begin{tikzpicture}[scale=1.2, transform shape, node distance=4mm and 8mm]
+    \node[box, fill=paper] (a) {Supply 1\\12\,V};
+    \node[box, right=of a, yshift=6mm] (drv) {motor};
+    \node[box, right=of a, yshift=-6mm] (buck) {5\,V converter};
+    \node[box, right=of buck] (logic) {microcontroller, sensors, servos};
+    \draw[arr] (a.east) -- ++(4mm,0) |- (drv.west);
+    \draw[arr] (a.east) -- ++(4mm,0) |- (buck.west);
+    \draw[arr] (buck) -- (logic);
+    \node[box, fill=paper, below=15mm of a] (b) {Supply 2\\12\,V};
+    \node[hotbox, right=of b] (rel) {relay};
+    \node[hotbox, right=of rel] (pump) {pump};
+    \draw[arr] (b) -- (rel); \draw[arr] (rel) -- (pump);
+    % only the on/off command crosses between the two sides
+    \draw[arr, mute, densely dashed] (logic.south) -- ++(0,-0.5)
+      -| node[pos=0.25, below, lbl]{on/off signal only} (rel.north);
+  \end{tikzpicture}
+
+  \say{The pump has its own supply, so its electrical noise
+       \alert{stays away from the electronics}.}
+  \note{Two 12 V / 5 A supplies. When a pump starts it pulls a large current
+    and its motor creates voltage spikes. The microcontroller only drives a
+    transistor that switches the relay coil; the relay contacts carry the pump
+    current from the second supply, so the two circuits are isolated.}
+\end{frame}
+
+\begin{frame}{Measuring what the panel produces}
+  \centering
+  \stat{0.35\,A}{full sun}\hspace{1cm}
+  \stat[hot]{0.18\,A}{one strip shaded}\hspace{1cm}
+  \stat[hot]{$-$50\,\%}{current lost}
+
+  \say{The camera shows \emph{where} the panel is hot;
+       the power monitors show \emph{how much} energy it costs.}
+  \note{Characterization with a multimeter: short-circuit current 0.34--0.36 A,
+    0.16--0.20 A with one strip shaded (44--55\% drop). In the bench run the
+    monitors read 2.92 V on the heated panel against 4.97 V on the other.
+    One power monitor per panel, each with its own bus address.}
+\end{frame}
+
+% =========================================================================
+\partframe{Part 3}{Software}{%
+  The hardware can move, spray and measure. Software decides
+  \emph{when}, \emph{where} and \emph{whether it is safe}.}
+% =========================================================================
+
+\begin{frame}{Monitoring in your hands}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=5.2cm]{software/phone_hand}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}[
+          node distance=3.8mm,
+          card/.style={draw=mute!45, fill=white, rounded corners=3pt,
+                       line width=0.5pt, text width=6.6cm, align=left,
+                       inner xsep=10pt, inner ysep=8pt, font=\small}
+        ]
+        \node[card] (c1) {%
+          {\color{cool}\textbf{Hotspot detection}}\\[1.5pt]
+          {\scriptsize\color{mute}Thermal mapping and post-cleaning verification}};
+        \node[card, below=of c1] (c2) {%
+          {\color{cool}\textbf{Robot autonomy}}\\[1.5pt]
+          {\scriptsize\color{mute}Live scan progress and remote control}};
+        \node[card, below=of c2] (c3) {%
+          {\color{cool}\textbf{Actionable alerts}}\\[1.5pt]
+          {\scriptsize\color{mute}Unresolved faults and technical PDF reports}};
+        \foreach \c in {c1, c2, c3} {
+          \fill[cool] (\c.north west) rectangle ($(\c.south west)+(2.2pt,0)$);
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \say{Everything the robot does on the roof,\\
+       visible and controllable from a phone.}
+  \note{Our goal is to monitor solar panels, detect hotspots and verify whether
+    cleaning resolved them. The mobile app brings the entire autonomous system
+    to the user's hand.}
+\end{frame}
+
+\begin{frame}{Three layers}
+  \centering
+  \begin{tikzpicture}[
+      layer/.style={draw=mute!55, fill=white, rounded corners=3pt,
+                    line width=0.55pt, text width=2.9cm, minimum height=3.1cm,
+                    align=left, inner xsep=7pt, inner ysep=9pt, font=\footnotesize},
+      edge/.style={layer, draw=cool, line width=0.8pt, fill=paper!55},
+      albl/.style={font=\fontsize{6.8}{8}\selectfont, color=mute, align=center}
+    ]
+    \node[edge] (fw) at (0,0) {%
+      {\color{cool}\small\textbf{On the device}}\\[1pt]
+      {\scriptsize\color{cool}autonomous on site}\\[6pt]
+      $\cdot$ scans panels\\
+      $\cdot$ detects hotspots\\
+      $\cdot$ cleans \& verifies\\
+      $\cdot$ hardware safety};
+    \fill[cool] (fw.north west) rectangle ($(fw.north east)+(0,-2.4pt)$);
+
+    \node[layer] (be) at (5.35,0) {%
+      {\color{ink}\small\textbf{In the cloud}}\\[1pt]
+      {\scriptsize\color{mute}central server}\\[6pt]
+      $\cdot$ stores history\\
+      $\cdot$ manages access\\
+      $\cdot$ triggers alerts\\
+      $\cdot$ syncs schedules};
+
+    \node[layer] (app) at (10.7,0) {%
+      {\color{ink}\small\textbf{On the phone}}\\[1pt]
+      {\scriptsize\color{mute}mobile app}\\[6pt]
+      $\cdot$ 6-step setup\\
+      $\cdot$ live thermal map\\
+      $\cdot$ manual control\\
+      $\cdot$ PDF reports};
+
+    % Arrows: Device <-> Cloud
+    \draw[arr, cool] ($(fw.east)+(0,0.34)$) -- node[above=2pt, albl, color=cool]{scans \& alerts} ($(be.west)+(0,0.34)$);
+    \draw[arr, mute] ($(be.west)+(0,-0.34)$) -- node[below=2pt, albl]{config, cmds\\\& solar time} ($(fw.east)+(0,-0.34)$);
+
+    % Arrows: Cloud <-> Phone
+    \draw[arr, cool] ($(be.east)+(0,0.34)$) -- node[above=2pt, albl, color=cool]{maps \& status} ($(app.west)+(0,0.34)$);
+    \draw[arr, mute] ($(app.west)+(0,-0.34)$) -- node[below=2pt, albl]{setup \&\\commands} ($(be.east)+(0,-0.34)$);
+  \end{tikzpicture}
+
+  \say{The device inspects and cleans autonomously on site;\\
+       an active connection keeps solar time, history and control in sync.}
+  \note{Technical stack if asked: ESP32 on the device, Go + PostgreSQL in the
+    cloud, Flutter mobile app, communicating over HTTPS REST. The ESP32 handles
+    measurement, hotspot analysis, cleaning and safety locally, while an active
+    internet connection provides accurate NTP time for the solar window,
+    cloud telemetry and remote triggers.}
+\end{frame}
+
+\begin{frame}{The device's routine}
+  \centering
+  \begin{tikzpicture}[st/.style={box, minimum width=1.8cm, minimum height=0.8cm, font=\small},
+                      el/.style={lbl, fill=white, inner sep=1.5pt}]
+    \node[st, fill=paper] (s0) at (0,0)   {start-up};
+    \node[st] (s1) at (2.9,0)   {waiting};
+    \node[st] (s2) at (5.8,0)   {scanning};
+    \node[st] (s3) at (8.7,0)   {analyzing};
+    \node[st] (s4) at (8.7,-2.3)  {cleaning};
+    \node[st] (s5) at (5.8,-2.3)  {drying\\\muted{\scriptsize 30 min}};
+    \node[st] (s6) at (2.9,-2.3)  {verifying};
+    \draw[arr] (s0) -- (s1);
+    \draw[arr] (s1) -- node[el, above=2pt, align=center] {sun\\window} (s2);
+    \draw[arr] (s2) -- node[el, above=2pt, align=center] {row\\done} (s3);
+    \draw[arr] (s3) -- node[el, right=1pt] {hotspot} (s4);
+    \draw[arr] (s4) -- (s5);
+    \draw[arr] (s5) -- (s6);
+    \draw[arr] (s3.north) -- ++(0,0.55) -| node[el, pos=0.25, above=1pt] {nothing found} (s1.north);
+    \draw[arr, ok] (s6) -- node[el, left=1pt, text=ok] {clean} (s1);
+    \draw[arr, hot] (s6.south) -- ++(0,-0.55) -| node[el, pos=0.25, below=1pt, text=hot] {still hot} (s4.south);
+    % safety
+    \node[hotbox, font=\small, minimum width=2.2cm] (stop) at (12.0,-1.15) {safe stop\\\muted{\scriptsize motor and pump off}};
+    \node[lbl, above=2mm of stop, align=center] {any hardware fault,\\from any step};
+    \node[lbl, below=2mm of stop, align=center] {a person resets it\\$\rightarrow$ start-up};
+  \end{tikzpicture}
+
+  \say{One inspection: wait for the sun, scan, clean only where needed, check again.}
+  \note{Start-up checks and homing, idle, scanning, analyzing, cleaning, waiting,
+    verifying, syncing. Any hardware fault stops the motor and pump and waits
+    for a person.}
+\end{frame}
+
+\begin{frame}{When to inspect: following the sun}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{solar}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      {\Large $S = \cos\theta$}\\[2mm]
+      \muted{\small 1 = sun straight on the panel}
+    \end{column}
+  \end{columns}
+
+  \say{The device computes where the sun is and only scans when it is high:\\
+       low sun casts long shadows that look like hotspots.}
+  \note{It uses the site's location, the time and the panel's tilt and
+    direction (measured with the phone at installation).}
+\end{frame}
+
+\begin{frame}{Scanning the row}
+  \centering
+  \begin{tikzpicture}[x=8mm, y=6mm]
+    \draw[arr, mute] (0,0) -- (12,0) node[right, lbl]{cm};
+    \foreach \x in {0,2,...,10} \draw[mute] (\x,0.1) -- (\x,-0.1) node[below, lbl]{\x};
+    \foreach \x/\y in {0/1.6,2/2.6,4/3.6,6/4.6} {
+      \fill[cool, opacity=0.14] (\x,\y) rectangle ++(5,0.7);
+      \draw[cool] (\x,\y) rectangle ++(5,0.7);
+      \node[font=\scriptsize, anchor=west] at (\x+0.1,\y+0.35) {image at \x\,cm};
+    }
+    \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, ink] (0,5.8) -- node[above, font=\scriptsize]{2\,cm step} (2,5.8);
+    \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, mute] (6,5.8) -- node[above, font=\scriptsize, color=mute]{5\,cm per image} (11,5.8);
+  \end{tikzpicture}
+
+  \say{The carriage stops every 2\,cm and takes a thermal image:
+       every point is seen two or three times.}
+  \note{At each stop it also reads the voltage and current of the panel
+    underneath. Over the gap between panels it moves without taking images.}
+\end{frame}
+
+\begin{frame}{Finding a hotspot}
+  \centering
+  \begin{tikzpicture}[node distance=3mm and 5mm, every node/.append style={font=\small}]
+    \node[box, text width=2.8cm, minimum height=1.5cm] (b) {\textbf{1. Normal}\\[2pt]
+      typical temperature of the panel};
+    \node[box, text width=2.8cm, minimum height=1.5cm, right=of b] (c) {\textbf{2. Hot}\\[2pt]
+      8\,$^{\circ}$C above normal};
+    \node[box, text width=2.8cm, minimum height=1.5cm, right=of c] (p) {\textbf{3. Locate}\\[2pt]
+      its position on the rail};
+    \node[hotbox, text width=2.8cm, minimum height=1.5cm, right=of p] (k) {\textbf{4. Confirm}\\[2pt]
+      seen in two images in a row};
+    \draw[arr] (b) -- (c); \draw[arr] (c) -- (p); \draw[arr] (p) -- (k);
+  \end{tikzpicture}
+
+  \say{A single noisy pixel or a reflection is never enough to trigger a cleaning.}
+  \note{"Normal" is the median of the panel's pixels, so the hot region itself
+    doesn't raise it. Each image column is converted to a position on the rail,
+    so images from different stops can be compared.}
+\end{frame}
+
+\begin{frame}{Cleaning safely}
+  \centering
+  \begin{tikzpicture}[node distance=3mm and 4mm,
+      chk/.style={box, text width=2.2cm, font=\small}]
+    \node[chk] (g) {spot is on a panel};
+    \node[chk, right=of g] (t) {glass not too hot};
+    \node[chk, right=of t] (w) {water in the tank};
+    \node[chk, right=of w] (a) {fewer than 3 tries};
+    \node[hotbox, right=7mm of a, font=\small] (s) {spray\\2\,s};
+    \foreach \x/\y in {g/t,t/w,w/a,a/s} \draw[arr] (\x) -- (\y);
+    \node[fit=(g)(a), draw=mute, densely dashed, rounded corners=3pt, inner sep=4pt] (f) {};
+    \node[soft, below=6mm of f, font=\small] (r) {any check fails: don't spray, try later};
+    \draw[arr, mute] (f) -- (r);
+  \end{tikzpicture}
+
+  \say{Water is only sprayed when all four checks pass.}
+  \note{Spraying cold water on very hot glass could crack it, so above 60 C the
+    system waits. If the tank runs dry while spraying, the pump stops at once.}
+\end{frame}
+
+\begin{frame}{App: installation}
+  \centering
+  \begin{tikzpicture}
+    \node[inner sep=0, draw=mute!50] (a) at (0,0) {\includegraphics[height=4.3cm]{c_orient}};
+    \node[inner sep=0, draw=mute!50, anchor=west] (b) at ($(a.east)+(1.2,0)$) {\includegraphics[height=3.6cm]{c_blueprint}};
+    \node[lbl, below=1.5mm of a] {direction and tilt, from the phone's sensors};
+    \node[lbl, below=1.5mm of b] {panel sizes and gaps along the rail};
+  \end{tikzpicture}
+
+  \say{The phone measures the panel's direction and tilt.
+       The device uses them to follow the sun.}
+  \note{The technician also enters the size of the panels and the gaps, which
+    tell the device where each panel starts and ends on the rail.}
+\end{frame}
+
+\begin{frame}{App: monitoring}
+  \centering
+  \begin{tikzpicture}
+    \node[inner sep=0, draw=mute!50] (m) at (0,0) {\includegraphics[width=7.6cm]{c_heatmap}};
+    \node[lbl, above=1.5mm of m] {thermal map of the row, hotspot marked};
+    \node[inner sep=0, draw=mute!50, anchor=north west] (s) at ($(m.east)+(0.9,1.75)$) {\includegraphics[width=5.2cm]{c_status}};
+    \node[lbl, above=1.5mm of s] {current step};
+    \node[inner sep=0, draw=mute!50, anchor=north] (h) at ($(s.south)+(0,-0.75)$) {\includegraphics[width=5.2cm]{c_history}};
+    \node[lbl, above=1.5mm of h] {cleaning history};
+  \end{tikzpicture}
+
+  \say{Status, thermal map and cleaning history for each panel row.}
+  \note{Each thermal image is drawn where it was taken on the rail. Only hotspots
+    confirmed by the device are marked. Reports can be exported as PDF.}
+\end{frame}
+
+% =========================================================================
+\section{One full cycle}
+% =========================================================================
+
+\begin{frame}{One inspection, every possible outcome}
+  \centering
+  \begin{tikzpicture}[scale=0.86, transform shape, node distance=5mm and 6mm,
+      st/.style={box, font=\small, text width=2.3cm, minimum height=0.95cm}]
+    % row 1
+    \node[st] (w) {wait for good sun};
+    \node[st, right=of w] (s) {scan the whole row};
+    \node[st, right=of s] (a) {analyze the images};
+    \node[dec, right=of a] (d1) {hotspot?};
+    \node[okbox, font=\small, text width=2.1cm, minimum height=0.95cm, right=9mm of d1] (rep) {report to the app};
+    % row 2
+    \node[st, below=11mm of d1] (c) {safety checks};
+    \node[hotbox, font=\small, text width=2.3cm, minimum height=0.95cm, left=of c] (p) {go to each hotspot and spray};
+    \node[st, left=of p] (t) {wait 30 min to dry};
+    \node[st, left=of t] (v) {re-scan the spot};
+    % row 3
+    \node[dec, below=9mm of v] (d2) {still hot?};
+    \node[dec, right=12mm of d2] (d3) {tries\\left?};
+    \node[st, right=12mm of d3] (al) {alert the technician};
+
+    \draw[arr] (w) -- (s); \draw[arr] (s) -- (a); \draw[arr] (a) -- (d1);
+    \draw[arr, ok] (d1) -- node[above, font=\scriptsize, color=ok]{no} (rep);
+    \draw[arr, hot] (d1) -- node[right, font=\scriptsize, color=hot]{yes} (c);
+    \draw[arr] (c) -- node[above, font=\scriptsize]{pass} (p);
+    \draw[arr, mute] (c.east) -- ++(0.5,0) |- ++(0,-0.85) -| node[pos=0.25, below, font=\scriptsize, color=mute]{fail: try later} (c.south);
+    \draw[arr] (p) -- (t); \draw[arr] (t) -- (v); \draw[arr] (v) -- (d2);
+    \draw[arr, hot] (d2) -- node[above, font=\scriptsize, color=hot]{yes} (d3);
+    \draw[arr, hot] (d3) -- node[right, pos=0.4, font=\scriptsize, color=hot]{yes: clean again} (p);
+    \draw[arr] (d3) -- node[above, font=\scriptsize]{no} (al);
+    \draw[arr] (al) -| ($(rep.south)+(0.4,0)$);
+    \draw[arr, ok] (d2.south) -- ++(0,-0.4) -| node[pos=0.25, below, font=\scriptsize, color=ok]{no: resolved} ($(rep.south)+(-0.4,0)$);
+    \draw[arr, mute] (rep.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize, color=mute]{next inspection} (w.north);
+  \end{tikzpicture}
+
+  \say{The device scans the whole row first, then cleans hotspots one by one.}
+  \note{Mechanics moves the carriage, electronics read the camera and switch the
+    pump, software takes every decision in this chart. The same rail position
+    links them: where the image was taken is where the nozzle goes.}
+\end{frame}
+
+% =========================================================================
+\section{Results}
+% =========================================================================
+
+\begin{frame}{How we tested}
+  \centering
+  \begin{tikzpicture}[x=2.1mm, y=2.1mm]
+    \draw[cool, fill=cool!15] (0,0) rectangle (26,12.5);
+    \draw[cool, fill=cool!15] (30,0) rectangle (56,12.5);
+    \node[font=\small] at (19,6.25) {panel 1};
+    \node[font=\small] at (43,6.25) {panel 2};
+    \fill[ink] (6,4) rectangle (11,9);
+    \node[font=\scriptsize, color=white] at (8.5,6.5) {tape};
+    \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, mute] (0,-1.5) -- node[below, lbl]{26\,cm} (26,-1.5);
+    \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, mute] (30,-1.5) -- node[below, lbl]{26\,cm} (56,-1.5);
+    \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, ink] (0,15) -- node[above, font=\scriptsize]{56\,cm of rail} (56,15);
+  \end{tikzpicture}
+
+  \say{Outdoors: tape shading under midday sun. Indoors (cloudy weeks):\\
+       a halogen lamp plus dirt on the heated area.}
+  \note{Shading one strip of a panel cut its current by about half. The lamp
+    heats a broad area, so up to five hotspots per panel were allowed.}
+\end{frame}
+
+\begin{frame}{Detection and cleaning}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      {\scriptsize\color{hot} before cleaning}\\[1mm]
+      \includegraphics[width=6.6cm]{c_before}\\[3mm]
+      {\scriptsize\color{ok} after cleaning}\\[1mm]
+      \includegraphics[width=6.6cm]{c_after}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \stat[hot]{+9.6\,$^{\circ}$C}{outdoor hotspot found,\\no false alarms}\\[3mm]
+      \stat[hot]{+10.2\,$^{\circ}$C}{indoor hotspot found}\\[3mm]
+      \stat[ok]{5\,/\,5}{spots clean after washing}
+    \end{column}
+  \end{columns}
+  \note{Outdoor: 49.2 C against 40.8 C on the rest of the panel. Indoor: 38.9 C
+    against 29.1 C. A full scan of both panels takes about 30 seconds.}
+\end{frame}
+
+\begin{frame}{Safety and robustness}
+  \centering
+  \begin{tikzpicture}[node distance=4mm and 4mm,
+      t/.style={soft, minimum width=4.1cm, minimum height=1.25cm, font=\small}]
+    \node[t] (a) {\okmark\ spot between panels};
+    \node[t, right=of a] (b) {\okmark\ empty tank};
+    \node[t, right=of b] (c) {\okmark\ glass too hot};
+    \node[t, below=of a] (d) {\okmark\ end switch fault};
+    \node[t, right=of d] (e) {\okmark\ internet lost};
+    \node[t, right=of e] (f) {\okmark\ power lost};
+  \end{tikzpicture}
+
+  \say{Each fault was caused on purpose; the system handled all of them.}
+  \note{Unsafe sprays were refused and logged. A hardware fault stopped
+    everything until reset. After losing internet or power, the device resumed
+    and sent all its data.}
+\end{frame}
+
+\begin{frame}{The sun window across seasons}
+  \centering
+  \begin{tikzpicture}
+    \node[inner sep=0] (n) at (0,0) {\includegraphics[width=6.2cm]{c_sun_nov}};
+    \node[inner sep=0, anchor=west] (w) at ($(n.east)+(0.8,0)$) {\includegraphics[width=6.2cm]{c_sun_win}};
+    \node[lbl, below=1.5mm of n] {November: 8\,h 40\,min};
+    \node[lbl, below=1.5mm of w] {winter: 4\,h 45\,min};
+  \end{tikzpicture}
+
+  \say{In Curitiba: almost 9 hours to inspect in November,
+       less than 5 in winter, adjusted automatically.}
+  \note{Same configuration all year; only the sun's path changes.}
+\end{frame}
+
+\begin{frame}{Challenges}
+  \centering
+  \begin{tikzpicture}[scale=1.15, transform shape, node distance=2mm, every node/.style={tag, minimum width=5.2cm}]
+    \node[draw=none, fill=none, font=\small\bfseries] (h1) {What we solved};
+    \node[below=of h1] (a1) {water leaks $\rightarrow$ sealed with epoxy};
+    \node[below=of a1] (a2) {cloudy weather $\rightarrow$ halogen lamp};
+    \node[below=of a2] (a3) {memory limits $\rightarrow$ lighter data};
+    \node[draw=none, fill=none, font=\small\bfseries, right=1.5cm of h1] (h2) {What remains};
+    \node[below=of h2, draw=hot, fill=hot!6] (b1) {some splashing around the panels};
+  \end{tikzpicture}
+  \note{The water jet still spreads beyond the target strip; lowering the
+    pressure and adjusting the nozzle reduced it.}
+\end{frame}
+
+\begin{frame}{Budget and time}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small\bfseries, anchor=east] at (0,0) {Budget};
+    \node[font=\small\bfseries, anchor=east] at (0,-1.8) {Time};
+    \node[anchor=west, font=\small, color=mute] at (0.6,0.8) {expected};
+    \node[anchor=west, font=\small, color=mute] at (5.6,0.8) {real};
+    \node[anchor=west] at (0.6,0) {\fontsize{22}{24}\selectfont R\$\,1\,338};
+    \node[anchor=west] at (5.6,0) {\fontsize{22}{24}\selectfont\color{ok} R\$\,1\,263};
+    \node[anchor=west] at (0.6,-1.8) {\fontsize{22}{24}\selectfont 203\,h};
+    \node[anchor=west] at (5.6,-1.8) {\fontsize{22}{24}\selectfont\color{hot} 234\,h};
+    \draw[arr, mute] (4.4,0) -- (5.4,0);
+    \draw[arr, mute] (4.4,-1.8) -- (5.4,-1.8);
+  \end{tikzpicture}
+  \note{Hours are for the six-week build phase (202.6 h planned). The extra
+    time went mostly into integrating the three parts.}
+\end{frame}
+
+\begin{frame}{What we accomplished}
+  \centering
+  \begin{tikzpicture}[node distance=4mm and 4mm,
+      t/.style={okbox, text width=4.0cm, minimum height=1.3cm, font=\small}]
+    \node[t] (a) {\okmark\ finds hotspots by itself};
+    \node[t, right=of a] (b) {\okmark\ washes only where needed};
+    \node[t, right=of b] (c) {\okmark\ checks that it worked};
+    \node[t, below=of a] (d) {\okmark\ never sprays unsafely};
+    \node[t, right=of d] (e) {\okmark\ keeps working offline};
+    \node[t, right=of e] (f) {\okmark\ shows it all on a phone};
+  \end{tikzpicture}
+
+  \say{A working prototype that inspects and cleans panels with no one on site.}
+\end{frame}
+
+\begin{frame}{Future updates}
+  \centering
+  \begin{tikzpicture}[node distance=6mm,
+      t/.style={soft, minimum width=3.9cm, minimum height=1.7cm, font=\small}]
+    \node[t] (a) {\textbf{rainwater refill}\\\muted{\scriptsize no manual refilling}};
+    \node[t, right=of a] (b) {\textbf{smarter diagnosis}\\\muted{\scriptsize tell dirt from damage}};
+    \node[t, right=of b] (c) {\textbf{bigger installations}\\\muted{\scriptsize longer rows of panels}};
+  \end{tikzpicture}
+  \note{Rain gutter feeding the tank; a learned model to separate dirt from
+    cracks or failed diodes; extending the rail and software to larger arrays.}
+\end{frame}
+
+\begin{frame}[standout]
+  Thank you\\[4pt]
+  {\normalsize Questions?}
+\end{frame}
+\addtocounter{framenumber}{1}% the unnumbered closing slide still counts in the total
+
+\end{document}
